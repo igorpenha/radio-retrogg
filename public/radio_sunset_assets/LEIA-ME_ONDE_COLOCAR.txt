@@ -1,0 +1,19 @@
+RADIO SUNSET - PACOTE COMPLETO DE IDENTIDADE VISUAL E BUILD (APK + EXE)
+==========================================================================
+
+1. logo_principal/
+   - radio_sunset_logo_1024x1024.png: Logo oficial em alta definicao (1024x1024).
+   - radio_sunset_icon_quadrado_1024x1024.png: Versao sem cantos arredondados (ideal para @capacitor/assets).
+   - radio_sunset_banner_horizontal_1920x640.png: Banner horizontal para capa, redes e splash.
+
+2. android_apk/ (Capacitor / Android Studio)
+   - Copie as pastas mipmap-mdpi, mipmap-hdpi, mipmap-xhdpi, mipmap-xxhdpi e mipmap-xxxhdpi
+     para: android/app/src/main/res/
+   - playstore/ic_launcher-playstore_512x512.png: Icone 512x512 para publicacao.
+
+3. windows_desktop_exe/ (Electron / Tauri / NSIS / Inno Setup)
+   - radio_sunset_desktop.ico: Icone multi-resolucao (16x16 ate 256x256) para o .exe e atalho da Area de Trabalho.
+   - icon_256x256.png e icon_512x512.png: Icones PNG para electron-builder (build/icon.png).
+
+4. web_pwa_favicon/ (Vite / React / PWA)
+   - Copie para a pasta public/ do projeto web (favicon.ico, icon-192x192.png, icon-512x512.png).
