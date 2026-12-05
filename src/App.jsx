@@ -127,29 +127,6 @@ export default function App() {
 
   const pause = useCallback(() => audioRef.current?.pause(), [])
 
-  // Toca automaticamente ao carregar a pagina. Navegadores podem bloquear
-  // audio com som no primeiro acesso; nesse caso a radio comeca no
-  // primeiro clique ou tecla do visitante.
-  useEffect(() => {
-    let cancelled = false
-    const attempt = async () => {
-      if (cancelled) return
-      try { await play() } catch { /* autoplay bloqueado, aguarda interacao */ }
-    }
-    attempt()
-    const onFirstInteraction = () => {
-      if (audioRef.current && !audioRef.current.paused) return
-      play().catch(() => {})
-    }
-    window.addEventListener('pointerdown', onFirstInteraction)
-    window.addEventListener('keydown', onFirstInteraction)
-    return () => {
-      cancelled = true
-      window.removeEventListener('pointerdown', onFirstInteraction)
-      window.removeEventListener('keydown', onFirstInteraction)
-    }
-  }, [play])
-
   useEffect(() => {
     let timer
     let active = true
