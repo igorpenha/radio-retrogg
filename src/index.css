@@ -755,3 +755,157 @@ button:focus-visible, a:focus-visible, input:focus-visible {
     flex: none;
   }
 }
+
+/* Sala de jogos — retro pixel */
+.games-header-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffd500;
+  color: #14082b;
+  border: 3px solid #000;
+  box-shadow: 4px 4px 0 #000;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.games-header-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+.games-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(10, 2, 26, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.games-modal {
+  width: min(560px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #1c0b3d;
+  border: 4px solid #ffd500;
+  box-shadow: 8px 8px 0 #000;
+  padding: 16px;
+}
+.games-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.games-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  color: #ffd500;
+  font-size: 1rem;
+  margin: 0;
+}
+.games-close {
+  background: #ff2e88;
+  color: #fff;
+  border: 3px solid #000;
+  box-shadow: 3px 3px 0 #000;
+  padding: 4px 6px;
+  cursor: pointer;
+  display: flex;
+}
+.games-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.games-tab {
+  background: #14082b;
+  color: #fff;
+  border: 3px solid #7b2ff7;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  padding: 8px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.games-tab.active { background: #7b2ff7; color: #ffd500; }
+.games-body { text-align: center; }
+.games-modes { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
+.games-mode {
+  background: #14082b;
+  color: #fff;
+  border: 3px solid #00e5ff;
+  font-family: var(--font-display);
+  font-size: 0.55rem;
+  padding: 8px;
+  cursor: pointer;
+}
+.games-mode.active { background: #00e5ff; color: #14082b; }
+.games-board-velha {
+  display: grid;
+  grid-template-columns: repeat(3, 84px);
+  gap: 8px;
+  justify-content: center;
+  margin: 0 auto;
+}
+.games-cell {
+  width: 84px;
+  height: 84px;
+  background: #14082b;
+  border: 3px solid #ffd500;
+  box-shadow: 4px 4px 0 #000;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  cursor: pointer;
+}
+.games-cell.mark-x { color: #00e436; }
+.games-cell.mark-o { color: #ff2e88; }
+.games-status { font-family: var(--font-display); font-size: 0.7rem; color: #ffd500; margin: 14px 0 4px; }
+.games-score { font-family: var(--font-mono); font-size: 0.9rem; color: rgba(255,255,255,0.85); margin: 4px 0 12px; }
+.games-hint { font-family: var(--font-mono); font-size: 0.9rem; color: rgba(255,255,255,0.75); margin: 12px 0; text-align: left; }
+.games-btn {
+  background: #00e436;
+  color: #14082b;
+  border: 3px solid #000;
+  box-shadow: 4px 4px 0 #000;
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.games-board-dama {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  width: min(420px, 100%);
+  margin: 0 auto;
+  border: 4px solid #000;
+  box-shadow: 6px 6px 0 #000;
+}
+.games-square {
+  aspect-ratio: 1;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.games-square.light { background: #3d2470; }
+.games-square.dark { background: #14082b; }
+.games-square.selected { outline: 3px solid #ffd500; outline-offset: -3px; }
+.games-square.target { outline: 3px solid #00e436; outline-offset: -3px; }
+.games-piece {
+  width: 78%;
+  height: 78%;
+  border-radius: 0;
+  border: 3px solid #000;
+  box-shadow: 3px 3px 0 #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #14082b;
+  font-size: 1.1rem;
+}
+.games-piece.p1 { background: #00e436; }
+.games-piece.p2 { background: #ff2e88; }
+.games-piece.king { color: #ffd500; }

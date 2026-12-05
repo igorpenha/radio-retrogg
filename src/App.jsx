@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Play, Pause, Volume2, VolumeX } from 'lucide-react'
+import { Play, Pause, Volume2, VolumeX, Gamepad2 } from 'lucide-react'
 import { radioConfig } from './config/radioConfig.js'
 import LyricsPanel from './components/LyricsPanel.jsx'
+import GamesRoom from './components/GamesRoom.jsx'
 
 const { STREAM_URL, STATUS_JSON_URL, POLLING_INTERVAL, DEFAULT_COVER } = radioConfig
 const STATUS_FETCH_TIMEOUT = 8000
@@ -68,6 +69,7 @@ export default function App() {
   const [cover, setCover] = useState('')
   const [status, setStatus] = useState('offline')
   const [lyricsRefreshToken, setLyricsRefreshToken] = useState(0)
+  const [gamesOpen, setGamesOpen] = useState(false)
   const canvasRef = useRef(null)
   const starCanvasRef = useRef(null)
   const audioRef = useRef(null)
@@ -482,9 +484,9 @@ export default function App() {
             <span>{listeners.toLocaleString()} ouvintes</span>
           </div>
           {bitrate && <span className="cyber-stats">{bitrate}</span>}
-          <span className={`py-0.5 px-2 rounded border border-white/20 text-[0.7rem] ${status === 'online' ? 'text-[#00e436] border-[#00e436]/50' : 'text-[#ff2e88] border-[#ff2e88]/50'}`} role="status">
-            {status === 'online' ? 'Online' : 'Offline'}
-          </span>
+          <button onClick={() => setGamesOpen(true)} className="games-header-btn" aria-label="Abrir sala de jogos">
+            <Gamepad2 size={14} /> JOGOS
+          </button>
         </div>
       </header>
 
@@ -552,6 +554,7 @@ export default function App() {
           </a>
         </div>
       </footer>
+      <GamesRoom open={gamesOpen} onClose={() => setGamesOpen(false)} />
     </div>
   )
 }
