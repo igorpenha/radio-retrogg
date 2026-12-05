@@ -909,3 +909,73 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .games-piece.p1 { background: #00e436; }
 .games-piece.p2 { background: #ff2e88; }
 .games-piece.king { color: #ffd500; }
+
+/* Sala de jogos grande: 2 grids, sem scroll */
+.games-modal {
+  width: min(1100px, 96vw);
+  height: min(92vh, 860px);
+  max-height: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.games-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+  margin-top: 16px;
+}
+.games-body {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.games-body > div { width: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.games-list {
+  min-height: 0;
+  overflow: hidden;
+  border-left: 4px solid #ffd500;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.games-list h3 {
+  font-family: var(--font-display);
+  color: #ffd500;
+  font-size: 0.8rem;
+  margin: 0 0 4px;
+}
+.games-list-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  background: #14082b;
+  border: 3px solid #7b2ff7;
+  box-shadow: 4px 4px 0 #000;
+  padding: 12px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+.games-list-item.active { background: #7b2ff7; border-color: #ffd500; }
+.games-list-item.soon { opacity: 0.55; cursor: default; }
+.games-list-name { font-family: var(--font-display); font-size: 0.65rem; color: #fff; }
+.games-list-tag { font-family: var(--font-mono); font-size: 0.85rem; color: rgba(255,255,255,0.75); }
+.games-board-dama { width: min(100%, 58vh); }
+.games-board-velha { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(320px, 52vh); }
+.games-cell { width: 100%; height: auto; aspect-ratio: 1; }
+@media (max-width: 767px) {
+  .games-modal { height: 92vh; }
+  .games-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .games-list { border-left: none; border-top: 4px solid #ffd500; padding: 10px 0 0; flex-direction: row; flex-wrap: wrap; }
+  .games-list h3 { width: 100%; }
+  .games-list-item { width: auto; flex: 1 1 40%; }
+  .games-board-dama { width: min(100%, 52vh); }
+}

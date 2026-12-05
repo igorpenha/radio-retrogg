@@ -385,7 +385,6 @@ function Checkers() {
           )
         }))}
       </div>
-      <p className="games-hint">Regras: anda 1 casa na diagonal, so para frente. Mas captura para frente E para tras, pulando a peca adversaria — inclusive em cadeia, avancando e retrocedendo conforme a oportunidade. Captura obrigatoria quando existir. Chegou no fim, vira dama (★) — e a dama voa: se movimenta pelo tabuleiro inteiro na diagonal e pode capturar de longe, pousando em qualquer casa vazia depois da peca capturada.</p>
       <button className="games-btn" onClick={reset}>Nova partida</button>
     </div>
   )
@@ -402,13 +401,30 @@ export default function GamesRoom({ open, onClose }) {
           <h2><Gamepad2 size={18} /> SALA DE JOGOS</h2>
           <button className="games-close" onClick={onClose} aria-label="Fechar sala de jogos"><X size={18} /></button>
         </div>
-        <div className="games-tabs">
-          <button className={tab === 'velha' ? 'games-tab active' : 'games-tab'} onClick={() => setTab('velha')}>Jogo da Velha</button>
-          <button className={tab === 'dama' ? 'games-tab active' : 'games-tab'} onClick={() => setTab('dama')}>Jogo da Dama</button>
-        </div>
-        <div className="games-body">
-          {tab === 'velha' && <TicTacToe />}
-          {tab === 'dama' && <Checkers />}
+        <div className="games-layout">
+          <div className="games-body">
+            {tab === 'velha' && <TicTacToe />}
+            {tab === 'dama' && <Checkers />}
+          </div>
+          <aside className="games-list" aria-label="Lista de jogos">
+            <h3>Jogos</h3>
+            <button className={tab === 'velha' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('velha')}>
+              <span className="games-list-name">Jogo da Velha</span>
+              <span className="games-list-tag">Contra a maquina</span>
+            </button>
+            <button className={tab === 'dama' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('dama')}>
+              <span className="games-list-name">Jogo da Dama</span>
+              <span className="games-list-tag">Contra a maquina</span>
+            </button>
+            <div className="games-list-item soon" aria-disabled="true">
+              <span className="games-list-name">Em breve</span>
+              <span className="games-list-tag">Novo jogo</span>
+            </div>
+            <div className="games-list-item soon" aria-disabled="true">
+              <span className="games-list-name">Em breve</span>
+              <span className="games-list-tag">Novo jogo</span>
+            </div>
+          </aside>
         </div>
       </div>
     </div>
