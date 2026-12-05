@@ -390,6 +390,298 @@ function Checkers() {
   )
 }
 
+
+// ---------------- Xadrez (sem tempo) ----------------
+const CHESS_SYMBOLS = {
+  w: { k: '\u2654', q: '\u2655', r: '\u2656', b: '\u2657', n: '\u2658', p: '\u2659' },
+  b: { k: '\u265A', q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' },
+}
+const CHESS_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }
+
+function chessInitialBoard() {
+  const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r']
+  const b = Array.from({ length: 8 }, () => Array(8).fill(null))
+  for (let c = 0; c < 8; c++) {
+    b[0][c] = { type: back[c], color: 'b' }
+    b[1][c] = { type: 'p', color: 'b' }
+    b[6][c] = { type: 'p', color: 'w' }
+    b[7][c] = { type: back[c], color: 'w' }
+  }
+  return b
+}
+
+function chessFindKing(board, color) {
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (board[r][c]?.type === 'k' && board[r][c].color === color) return { r, c }
+  }
+  return null
+}
+
+function chessAttacked(board, r, c, by) {
+  const dir = by === 'w' ? -1 : 1
+  // Peao
+  for (const dc of [-1, 1]) {
+    const pr = r - dir
+    const pc = c + dc
+    if (inBounds(pr, pc) && board[pr][pc]?.type === 'p' && board[pr][pc].color === by) return true
+  }
+  // Cavalo
+  for (const [dr, dc] of [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]) {
+    const nr = r + dr, nc = c + dc
+    if (inBounds(nr, nc) && board[nr][nc]?.type === 'n' && board[nr][nc].color === by) return true
+  }
+  // Rei
+  for (const [dr, dc] of DIRS_KING) {
+    const nr = r + dr, nc = c + dc
+    if (inBounds(nr, nc) && board[nr][nc]?.type === 'k' && board[nr][nc].color === by) return true
+  }
+  // Torres e damas (retas)
+  for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+    let step = 1
+    while (inBounds(r + dr * step, c + dc * step)) {
+      const piece = board[r + dr * step][c + dc * step]
+      if (piece) {
+        if (piece.color === by && (piece.type === 'r' || piece.type === 'q')) return true
+        break
+      }
+      step++
+    }
+  }
+  // Bispos e damas (diagonais)
+  for (const [dr, dc] of DIRS_KING) {
+    let step = 1
+    while (inBounds(r + dr * step, c + dc * step)) {
+      const piece = board[r + dr * step][c + dc * step]
+      if (piece) {
+        if (piece.color === by && (piece.type === 'b' || piece.type === 'q')) return true
+        break
+      }
+      step++
+    }
+  }
+  return false
+}
+
+function chessPseudoMoves(board, r, c) {
+  const piece = board[r][c]
+  if (!piece) return []
+  const moves = []
+  const add = (nr, nc) => {
+    if (!inBounds(nr, nc)) return false
+    const target = board[nr][nc]
+    if (!target) { moves.push({ r: nr, c: nc }); return true }
+    if (target.color !== piece.color) moves.push({ r: nr, c: nc })
+    return false
+  }
+  if (piece.type === 'p') {
+    const dir = piece.color === 'w' ? -1 : 1
+    const startRow = piece.color === 'w' ? 6 : 1
+    if (inBounds(r + dir, c) && !board[r + dir][c]) {
+      moves.push({ r: r + dir, c })
+      if (r === startRow && !board[r + dir * 2][c]) moves.push({ r: r + dir * 2, c })
+    }
+    for (const dc of [-1, 1]) {
+      const nr = r + dir, nc = c + dc
+      if (inBounds(nr, nc) && board[nr][nc] && board[nr][nc].color !== piece.color) moves.push({ r: nr, c: nc })
+    }
+  } else if (piece.type === 'n') {
+    for (const [dr, dc] of [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]) add(r + dr, c + dc)
+  } else if (piece.type === 'k') {
+    for (const [dr, dc] of [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]) add(r + dr, c + dc)
+  } else {
+    const dirs = piece.type === 'r' ? [[-1, 0], [1, 0], [0, -1], [0, 1]] : piece.type === 'b' ? DIRS_KING : [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]
+    for (const [dr, dc] of dirs) {
+      let step = 1
+      while (add(r + dr * step, c + dc * step)) step++
+    }
+  }
+  return moves
+}
+
+function chessApply(board, from, to) {
+  const next = board.map(row => row.map(p => (p ? { ...p } : null)))
+  const piece = next[from.r][from.c]
+  next[from.r][from.c] = null
+  if (piece.type === 'p' && (to.r === 0 || to.r === 7)) piece.type = 'q'
+  next[to.r][to.c] = piece
+  return next
+}
+
+function chessLegalMoves(board, color) {
+  const all = []
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (board[r][c]?.color !== color) continue
+      for (const to of chessPseudoMoves(board, r, c)) {
+        const next = chessApply(board, { r, c }, to)
+        const king = chessFindKing(next, color)
+        if (king && !chessAttacked(next, king.r, king.c, color === 'w' ? 'b' : 'w')) {
+          all.push({ from: { r, c }, to })
+        }
+      }
+    }
+  }
+  return all
+}
+
+function chessEvaluate(board) {
+  let score = 0
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const piece = board[r][c]
+      if (!piece) continue
+      const center = 1.5 - (Math.abs(3.5 - c) + Math.abs(3.5 - r)) / 7
+      const s = CHESS_VALUES[piece.type] + center * 6
+      score += piece.color === 'b' ? s : -s
+    }
+  }
+  return score
+}
+
+function chessMinimax(board, depth, alpha, beta, color) {
+  if (depth === 0) return chessEvaluate(board)
+  const moves = chessLegalMoves(board, color)
+  if (!moves.length) {
+    const king = chessFindKing(board, color)
+    const inCheck = king && chessAttacked(board, king.r, king.c, color === 'w' ? 'b' : 'w')
+    if (inCheck) return color === 'b' ? -100000 : 100000
+    return 0
+  }
+  const nextColor = color === 'w' ? 'b' : 'w'
+  if (color === 'b') {
+    let best = -Infinity
+    for (const m of moves) {
+      best = Math.max(best, chessMinimax(chessApply(board, m.from, m.to), depth - 1, alpha, beta, nextColor))
+      alpha = Math.max(alpha, best)
+      if (beta <= alpha) break
+    }
+    return best
+  }
+  let best = Infinity
+  for (const m of moves) {
+    best = Math.min(best, chessMinimax(chessApply(board, m.from, m.to), depth - 1, alpha, beta, nextColor))
+    beta = Math.min(beta, best)
+    if (beta <= alpha) break
+  }
+  return best
+}
+
+function Chess() {
+  const [board, setBoard] = useState(chessInitialBoard)
+  const [turn, setTurn] = useState('w')
+  const [selected, setSelected] = useState(null)
+  const [lastMove, setLastMove] = useState(null)
+  const [result, setResult] = useState(null)
+
+  const king = chessFindKing(board, turn)
+  const inCheck = king && chessAttacked(board, king.r, king.c, turn === 'w' ? 'b' : 'w')
+  const legal = useMemo(() => chessLegalMoves(board, turn), [board, turn])
+  const targets = useMemo(() => {
+    if (!selected) return []
+    return legal.filter(m => m.from.r === selected.r && m.from.c === selected.c).map(m => m.to)
+  }, [legal, selected])
+
+  const captured = useMemo(() => {
+    const count = { w: 0, b: 0 }
+    const start = { p: 8, n: 2, b: 2, r: 2, q: 1 }
+    const have = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } }
+    board.forEach(row => row.forEach(p => { if (p && p.type !== 'k') have[p.color][p.type]++ }))
+    for (const color of ['w', 'b']) for (const t of Object.keys(start)) count[color] = count[color] + (start[t] - have[color][t])
+    return count
+  }, [board])
+
+  const finishTurn = (next, nextTurn) => {
+    setBoard(next)
+    const moves = chessLegalMoves(next, nextTurn)
+    if (!moves.length) {
+      const k = chessFindKing(next, nextTurn)
+      const check = k && chessAttacked(next, k.r, k.c, nextTurn === 'w' ? 'b' : 'w')
+      setResult(check ? (nextTurn === 'w' ? 'Xeque-mate! A maquina venceu.' : 'Xeque-mate! Voce venceu.') : 'Empate por afogamento!')
+      return
+    }
+    setTurn(nextTurn)
+  }
+
+  const doMove = (from, to) => {
+    const next = chessApply(board, from, to)
+    setSelected(null)
+    setLastMove({ from, to })
+    finishTurn(next, turn === 'w' ? 'b' : 'w')
+  }
+
+  const clickSquare = (r, c) => {
+    if (result || turn !== 'w') return
+    const piece = board[r][c]
+    if (selected) {
+      const target = targets.find(t => t.r === r && t.c === c)
+      if (target) { doMove(selected, target); return }
+    }
+    if (piece?.color === 'w') setSelected(selected?.r === r && selected?.c === c ? null : { r, c })
+    else setSelected(null)
+  }
+
+  // Maquina (pretas)
+  useEffect(() => {
+    if (turn !== 'b' || result) return
+    const t = setTimeout(() => {
+      const moves = chessLegalMoves(board, 'b')
+      if (!moves.length) return
+      let bestMove = moves[0]
+      let bestScore = -Infinity
+      for (const m of moves) {
+        const score = chessMinimax(chessApply(board, m.from, m.to), 2, -Infinity, Infinity, 'w') + Math.random() * 4
+        if (score > bestScore) { bestScore = score; bestMove = m }
+      }
+      const next = chessApply(board, bestMove.from, bestMove.to)
+      setSelected(null)
+      setLastMove(bestMove)
+      finishTurn(next, 'w')
+    }, 650)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turn, result])
+
+  const reset = () => {
+    setBoard(chessInitialBoard())
+    setTurn('w')
+    setSelected(null)
+    setLastMove(null)
+    setResult(null)
+  }
+
+  return (
+    <div>
+      <p className="games-status">
+        {result || (turn === 'w' ? 'Sua vez (brancas)' : 'Vez da maquina (pretas)')}{inCheck && !result ? ' — Xeque!' : ''}
+      </p>
+      <p className="games-score">Capturadas — Voce: {captured.b} · Maquina: {captured.w}</p>
+      <div className="games-board-dama">
+        {board.map((row, r) => row.map((piece, c) => {
+          const dark = (r + c) % 2 === 1
+          const isTarget = targets.some(t => t.r === r && t.c === c)
+          const isSelected = selected?.r === r && selected?.c === c
+          const isLast = lastMove && ((lastMove.from.r === r && lastMove.from.c === c) || (lastMove.to.r === r && lastMove.to.c === c))
+          return (
+            <button
+              key={`${r}-${c}`}
+              className={`games-square ${dark ? 'dark' : 'light'} ${isSelected ? 'selected' : ''} ${isTarget ? 'target' : ''} ${isLast ? 'last' : ''}`}
+              onClick={() => clickSquare(r, c)}
+              aria-label={`Casa ${r + 1}-${c + 1}`}
+            >
+              {piece && (
+                <span className={`chess-piece ${piece.color}`}>
+                  {CHESS_SYMBOLS[piece.color][piece.type]}
+                </span>
+              )}
+            </button>
+          )
+        }))}
+      </div>
+      <button className="games-btn" onClick={reset}>Nova partida</button>
+    </div>
+  )
+}
+
 // ---------------- Sala ----------------
 export default function GamesRoom({ open, onClose }) {
   const [tab, setTab] = useState('velha')
@@ -405,6 +697,7 @@ export default function GamesRoom({ open, onClose }) {
           <div className="games-body">
             {tab === 'velha' && <TicTacToe />}
             {tab === 'dama' && <Checkers />}
+            {tab === 'xadrez' && <Chess />}
           </div>
           <aside className="games-list" aria-label="Lista de jogos">
             <h3>Jogos</h3>
@@ -416,10 +709,10 @@ export default function GamesRoom({ open, onClose }) {
               <span className="games-list-name">Jogo da Dama</span>
               <span className="games-list-tag">Contra a maquina</span>
             </button>
-            <div className="games-list-item soon" aria-disabled="true">
-              <span className="games-list-name">Em breve</span>
-              <span className="games-list-tag">Novo jogo</span>
-            </div>
+            <button className={tab === 'xadrez' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('xadrez')}>
+              <span className="games-list-name">Xadrez</span>
+              <span className="games-list-tag">Contra a maquina</span>
+            </button>
             <div className="games-list-item soon" aria-disabled="true">
               <span className="games-list-name">Em breve</span>
               <span className="games-list-tag">Novo jogo</span>

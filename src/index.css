@@ -979,3 +979,9 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   .games-list-item { width: auto; flex: 1 1 40%; }
   .games-board-dama { width: min(100%, 52vh); }
 }
+
+/* Xadrez */
+.chess-piece { font-size: 1.9rem; line-height: 1; }
+.chess-piece.w { color: #ffffff; text-shadow: 2px 2px 0 #000; }
+.chess-piece.b { color: #14082b; text-shadow: 1px 1px 0 rgba(255,255,255,0.6); }
+.games-square.last { outline: 3px solid #00e5ff; outline-offset: -3px; }
