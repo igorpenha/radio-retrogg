@@ -112,7 +112,7 @@ while ($true) {
     $clean = $title -replace '\s*-\s*(Google Chrome|Microsoft Edge|Mozilla Firefox|Brave|Spotify).*$',''
     $clean = $clean.Trim()
     $parts = $clean -split '\s+-\s+', 2
-    if ($parts.Length -eq 2 -and $parts[0].Trim().Length -gt 1 -and $parts[1].Trim().Length -gt 1 -and $clean -notmatch '\|' -and $clean -ne 'Radio Sunset - Ao Vivo' -and $clean -notmatch '^(?:Administrador:\s*)?Liner\s*-\s*Player$') {
+    if ($parts.Length -eq 2 -and $parts[0].Trim().Length -gt 1 -and $parts[1].Trim().Length -gt 1 -and $clean -notmatch '\|' -and $clean -ne 'Radio GGxD - Ao Vivo' -and $clean -notmatch '^(?:Administrador:\s*)?Liner\s*-\s*Player$') {
         $now = Get-Date
         if ($clean -ne $lastTitle) {
             try {

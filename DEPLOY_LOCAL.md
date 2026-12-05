@@ -1,4 +1,4 @@
-# Radio Sunset: Icecast via Cloudflare Tunnel
+# Radio GGxD: Icecast via Cloudflare Tunnel
 
 ## Arquitetura atual
 

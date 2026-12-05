@@ -5,7 +5,7 @@ export function createSongRequestUrl(request) {
   if (!cleanRequest) throw new TypeError('A music request is required.')
 
   const message = [
-    'Olá! Gostaria de pedir uma música na Radio Sunset.',
+    'Olá! Gostaria de pedir uma música na Radio GGxD.',
     `Pedido: ${cleanRequest}`,
   ].join('\n')
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`

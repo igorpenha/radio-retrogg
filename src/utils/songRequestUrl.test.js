@@ -11,7 +11,7 @@ describe('createSongRequestUrl', () => {
     assert.equal(
       url.searchParams.get('text'),
       [
-        'Olá! Gostaria de pedir uma música na Radio Sunset.',
+        'Olá! Gostaria de pedir uma música na Radio GGxD.',
         'Pedido: Cartão Postal — Apanhador Só',
       ].join('\n'),
     )

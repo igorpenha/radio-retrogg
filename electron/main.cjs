@@ -123,7 +123,7 @@ function createMainWindow() {
     openExternalUrl(url)
   })
   window.loadURL(contentOrigin).catch((error) => {
-    console.error('Unable to load Radio Sunset:', error)
+    console.error('Unable to load Radio GGxD:', error)
     app.quit()
   })
 }
@@ -137,7 +137,7 @@ app.whenReady()
     })
   })
   .catch((error) => {
-    console.error('Unable to start Radio Sunset:', error)
+    console.error('Unable to start Radio GGxD:', error)
     app.quit()
   })
 

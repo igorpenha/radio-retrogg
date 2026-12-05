@@ -21,7 +21,7 @@ function parseTitle(raw, sourceArtist = '') {
 
 function getSourceTitle(source) {
   const artist = cleanMetadataText(source?.artist)
-  const isGeneric = value => /^(?:radio sunset|ao vivo|live|radio sunset\s*-\s*(?:ao vivo|live))$/i.test(value)
+  const isGeneric = value => /^(?:radio ggxd|ao vivo|live|radio ggxd\s*-\s*(?:ao vivo|live))$/i.test(value)
   const withArtist = value => {
     const title = cleanMetadataText(value)
     if (!title || isGeneric(title) || !artist || title.toLowerCase().startsWith(`${artist.toLowerCase()} -`)) return title
@@ -64,7 +64,7 @@ export default function App() {
   const [muted, setMuted] = useState(false)
   const [listeners, setListeners] = useState(0)
   const [bitrate, setBitrate] = useState('')
-  const [track, setTrack] = useState({ title: 'Ao Vivo', artist: 'Radio Sunset', album: '', hasMetadata: false })
+  const [track, setTrack] = useState({ title: 'Ao Vivo', artist: 'Radio GGxD', album: '', hasMetadata: false })
   const [cover, setCover] = useState('')
   const [status, setStatus] = useState('offline')
   const [lyricsRefreshToken, setLyricsRefreshToken] = useState(0)
@@ -219,7 +219,7 @@ export default function App() {
         const canUseCatalogArtist = Boolean(finalRawTitle && !parsedArtist)
         const metadata = {
           title: parsedTitle || 'Ao Vivo',
-          artist: parsedArtist || 'Radio Sunset',
+          artist: parsedArtist || 'Radio GGxD',
           album: '',
           hasMetadata: Boolean(finalRawTitle),
         }
@@ -258,7 +258,7 @@ export default function App() {
                 navigator.mediaSession.metadata = new MediaMetadata({
                   title: resolved.title,
                   artist: resolved.artist,
-                  album: resolved.album || 'Radio Sunset',
+                  album: resolved.album || 'Radio GGxD',
                   artwork: [{ src: result.cover, sizes: '600x600', type: 'image/jpeg' }],
                 })
               }
@@ -390,8 +390,8 @@ export default function App() {
       <header className="cyber-header flex items-center justify-between px-6 py-4">
         <div className="radio-brand flex items-center gap-3">
           <span className="radio-brand__mark" aria-hidden="true" />
-          <h1 className="cyber-title text-xl md:text-2xl tracking-tight" aria-label="Radio Sunset">
-            RADIO SUNSET
+          <h1 className="cyber-title text-xl md:text-2xl tracking-tight" aria-label="Radio GGxD">
+            RADIO GGXD
           </h1>
           <span className="cyber-live">
             <span className="w-2 h-2 rounded-full bg-[#ffd500] box-shadow-[4px_4px_0_#000]" aria-hidden="true" /> AO VIVO
@@ -413,8 +413,8 @@ export default function App() {
         <section className="cyber-card p-4 flex flex-col items-center justify-center">
           <div className="cyber-cover-frame">
             <img
-              src={cover || 'https://via.placeholder.com/600x600/14082b/ffd500?text=RADIO+SUNSET'}
-              alt={track.hasMetadata ? `Capa de ${track.title} por ${track.artist}` : 'Capa padrão da Radio Sunset'}
+              src={cover || 'https://via.placeholder.com/600x600/14082b/ffd500?text=RADIO+GGXD'}
+              alt={track.hasMetadata ? `Capa de ${track.title} por ${track.artist}` : 'Capa padrão da Radio GGxD'}
               className="cyber-cover"
             />
           </div>
