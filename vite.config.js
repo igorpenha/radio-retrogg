@@ -4,11 +4,16 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  preview: {
+    host: '0.0.0.0',
+    port: 4173,
+    allowedHosts: ['radiosunset.igorfucknsystem.com.br', 'radioggxd.igorfucknsystem.com.br'],
+  },
   server: {
     host: '0.0.0.0',
     port: 5180,
     strictPort: false,
-    allowedHosts: ['radiosunset.igorfucknsystem.com.br'],
+    allowedHosts: ['radiosunset.igorfucknsystem.com.br', 'radioggxd.igorfucknsystem.com.br'],
     watch: {
       ignored: [
         '**/tocando.txt',
