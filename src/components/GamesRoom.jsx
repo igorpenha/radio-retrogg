@@ -27,17 +27,30 @@ function TicTacToe() {
     const t = setTimeout(() => {
       const empty = board.map((v, i) => (v ? null : i)).filter(v => v !== null)
       if (!empty.length) return
-      // Tenta ganhar, depois bloquear, depois centro, depois aleatorio.
-      const pick = (mark) => {
-        for (const [a, b, c] of LINES) {
-          const line = [board[a], board[b], board[c]]
-          if (line.filter(v => v === mark).length === 2 && line.includes(null)) {
-            return [a, b, c][line.indexOf(null)]
-          }
+      // Minimax: a maquina nao perde. Ganha quando pode, bloqueia e cria garfos.
+      const minimax = (b, isMax, depth) => {
+        const w = velhaWinner(b)
+        if (w === 'O') return 10 - depth
+        if (w === 'X') return depth - 10
+        if (b.every(Boolean)) return 0
+        let best = isMax ? -Infinity : Infinity
+        for (let i = 0; i < 9; i++) {
+          if (b[i]) continue
+          b[i] = isMax ? 'O' : 'X'
+          const score = minimax(b, !isMax, depth + 1)
+          b[i] = null
+          best = isMax ? Math.max(best, score) : Math.min(best, score)
         }
-        return null
+        return best
       }
-      const move = pick('O') ?? pick('X') ?? (board[4] === null ? 4 : null) ?? empty[Math.floor(Math.random() * empty.length)]
+      let move = empty[0]
+      let bestScore = -Infinity
+      for (const i of empty) {
+        board[i] = 'O'
+        const score = minimax(board, false, 0)
+        board[i] = null
+        if (score > bestScore) { bestScore = score; move = i }
+      }
       const next = board.slice()
       next[move] = 'O'
       setBoard(next)
@@ -108,13 +121,33 @@ function pieceMoves(board, r, c) {
   const moves = []
   const captures = []
   for (const [dr, dc] of dirs) {
-    const nr = r + dr
-    const nc = c + dc
-    if (inBounds(nr, nc) && !board[nr][nc]) moves.push({ r: nr, c: nc })
-    const jr = r + dr * 2
-    const jc = c + dc * 2
-    if (inBounds(jr, jc) && inBounds(nr, nc) && board[nr][nc] && board[nr][nc].player !== piece.player && !board[jr][jc]) {
-      captures.push({ r: jr, c: jc, captured: { r: nr, c: nc } })
+    if (piece.king) {
+      // Dama voadora: desliza o tabuleiro inteiro na diagonal.
+      let step = 1
+      while (inBounds(r + dr * step, c + dc * step) && !board[r + dr * step][c + dc * step]) {
+        moves.push({ r: r + dr * step, c: c + dc * step })
+        step++
+      }
+      // Captura de longe: primeira peca adversaria na diagonal, pouso em
+      // qualquer casa vazia depois dela.
+      const er = r + dr * step
+      const ec = c + dc * step
+      if (inBounds(er, ec) && board[er][ec] && board[er][ec].player !== piece.player) {
+        let land = step + 1
+        while (inBounds(r + dr * land, c + dc * land) && !board[r + dr * land][c + dc * land]) {
+          captures.push({ r: r + dr * land, c: c + dc * land, captured: { r: er, c: ec } })
+          land++
+        }
+      }
+    } else {
+      const nr = r + dr
+      const nc = c + dc
+      if (inBounds(nr, nc) && !board[nr][nc]) moves.push({ r: nr, c: nc })
+      const jr = r + dr * 2
+      const jc = c + dc * 2
+      if (inBounds(jr, jc) && inBounds(nr, nc) && board[nr][nc] && board[nr][nc].player !== piece.player && !board[jr][jc]) {
+        captures.push({ r: jr, c: jc, captured: { r: nr, c: nc } })
+      }
     }
   }
   return { moves, captures }
@@ -215,38 +248,82 @@ function Checkers() {
     setWinner(null)
   }
 
-  // Maquina (jogador 2, rosa): captura quando pode, senao joga aleatorio.
+  // Maquina (jogador 2, rosa): avalia cada jogada — material, promocao,
+  // avanco, seguranca — e escolhe a melhor, com um pouco de variacao.
+  const evaluateBoard = (b) => {
+    let score = 0
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const piece = b[r][c]
+        if (!piece) continue
+        const value = piece.king ? 3 : 1
+        const advance = piece.player === 2 ? r : 7 - r
+        const center = 1.5 - (Math.abs(3.5 - c) + Math.abs(3.5 - r)) / 7
+        const s = value * 10 + advance * 0.4 + center * 0.3
+        score += piece.player === 2 ? s : -s
+      }
+    }
+    // Peca exposta a captura no proximo lance perde valor.
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const piece = b[r][c]
+        if (!piece) continue
+        for (const [dr, dc] of DIRS_KING) {
+          const ar = r + dr
+          const ac = c + dc
+          const jr = r + dr * 2
+          const jc = c + dc * 2
+          if (!inBounds(ar, ac) || !inBounds(jr, jc)) continue
+          const attacker = b[ar][ac]
+          if (attacker && attacker.player !== piece.player && !b[jr][jc]) {
+            const dirs = attacker.king ? DIRS_KING : attacker.player === 1 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]
+            if (dirs.some(([x, y]) => x === -dr && y === -dc)) score += piece.player === 2 ? -2.5 : 2.5
+          }
+        }
+      }
+    }
+    return score
+  }
+
+  const applyMoveTo = (b, from, to) => {
+    const next = b.map(row => row.map(p => (p ? { ...p } : null)))
+    const piece = next[from.r][from.c]
+    next[from.r][from.c] = null
+    if (to.captured) next[to.captured.r][to.captured.c] = null
+    if ((piece.player === 1 && to.r === 0) || (piece.player === 2 && to.r === 7)) piece.king = true
+    next[to.r][to.c] = piece
+    return next
+  }
+
   useEffect(() => {
     if (turn !== 2 || winner) return
     const t = setTimeout(() => {
       setBoard(prev => {
         let b = prev.map(row => row.map(p => (p ? { ...p } : null)))
-        let current = { r: -1, c: -1 }
-        // Escolhe uma peca da maquina com captura; senao, qualquer jogada.
-        const options = []
-        for (let r = 0; r < 8; r++) {
-          for (let c = 0; c < 8; c++) {
-            if (b[r][c]?.player !== 2) continue
-            const { moves, captures } = pieceMoves(b, r, c)
-            captures.forEach(m => options.push({ from: { r, c }, to: m, capture: true }))
-            moves.forEach(m => options.push({ from: { r, c }, to: m, capture: false }))
-          }
-        }
-        if (!options.length) { setWinner(1); return prev }
-        const captures = options.filter(o => o.capture)
-        let pick = (captures.length ? captures : options)[Math.floor(Math.random() * (captures.length ? captures.length : options.length))]
-        // Aplica a jogada e encadeia capturas da mesma peca.
+        // Encadeia capturas da mesma peca, sempre escolhendo a melhor.
+        let from = null
         for (;;) {
-          const piece = b[pick.from.r][pick.from.c]
-          b[pick.from.r][pick.from.c] = null
-          if (pick.to.captured) b[pick.to.captured.r][pick.to.captured.c] = null
-          if (pick.to.r === 7) piece.king = true
-          b[pick.to.r][pick.to.c] = piece
-          current = { r: pick.to.r, c: pick.to.c }
-          if (!pick.to.captured) break
-          const again = pieceMoves(b, current.r, current.c).captures
+          const options = []
+          const pieces = from ? [from] : (() => { const all = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c]?.player === 2) all.push({ r, c }); return all })()
+          for (const pos of pieces) {
+            const { moves, captures } = pieceMoves(b, pos.r, pos.c)
+            captures.forEach(m => options.push({ from: pos, to: m, capture: true }))
+            if (!from) moves.forEach(m => options.push({ from: pos, to: m, capture: false }))
+          }
+          if (!options.length) { if (!from) setWinner(1); return prev }
+          const forced = options.filter(o => o.capture)
+          const pool = forced.length ? forced : options
+          let best = null
+          let bestScore = -Infinity
+          for (const opt of pool) {
+            const score = evaluateBoard(applyMoveTo(b, opt.from, opt.to)) + Math.random() * 0.6
+            if (score > bestScore) { bestScore = score; best = opt }
+          }
+          b = applyMoveTo(b, best.from, best.to)
+          if (!best.capture) break
+          const again = pieceMoves(b, best.to.r, best.to.c).captures
           if (!again.length) break
-          pick = { from: current, to: again[Math.floor(Math.random() * again.length)], capture: true }
+          from = { r: best.to.r, c: best.to.c }
         }
         const p1Count = b.flat().filter(p => p?.player === 1).length
         if (p1Count === 0) { setWinner(2); return b }
@@ -286,7 +363,7 @@ function Checkers() {
           )
         }))}
       </div>
-      <p className="games-hint">Dama simplificada: anda 1 casa na diagonal, captura pulando a peca adversaria. Captura obrigatoria quando existir. Chegou no fim, vira dama (★).</p>
+      <p className="games-hint">Regras: anda 1 casa na diagonal, captura pulando a peca adversaria. Captura obrigatoria quando existir. Chegou no fim, vira dama (★) — e a dama voa: se movimenta pelo tabuleiro inteiro na diagonal e pode capturar de longe, pousando em qualquer casa vazia depois da peca capturada.</p>
       <button className="games-btn" onClick={reset}>Nova partida</button>
     </div>
   )
