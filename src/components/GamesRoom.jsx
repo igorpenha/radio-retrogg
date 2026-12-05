@@ -682,6 +682,211 @@ function Chess() {
   )
 }
 
+
+// ---------------- Tetris (setas do teclado) ----------------
+const TETRIS_WIDTH = 10
+const TETRIS_HEIGHT = 20
+const TETRIS_SHAPES = {
+  I: { color: '#00e5ff', cells: [[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]] },
+  O: { color: '#ffd500', cells: [[1, 1], [1, 1]] },
+  T: { color: '#7b2ff7', cells: [[0, 1, 0], [1, 1, 1], [0, 0, 0]] },
+  S: { color: '#00e436', cells: [[0, 1, 1], [1, 1, 0], [0, 0, 0]] },
+  Z: { color: '#ff2e88', cells: [[1, 1, 0], [0, 1, 1], [0, 0, 0]] },
+  J: { color: '#ff6b00', cells: [[1, 0, 0], [1, 1, 1], [0, 0, 0]] },
+  L: { color: '#00e436', cells: [[0, 0, 1], [1, 1, 1], [0, 0, 0]] },
+}
+const TETRIS_KEYS = Object.keys(TETRIS_SHAPES)
+const tetrisEmptyBoard = () => Array.from({ length: TETRIS_HEIGHT }, () => Array(TETRIS_WIDTH).fill(null))
+const tetrisRandomPiece = () => {
+  const key = TETRIS_KEYS[Math.floor(Math.random() * TETRIS_KEYS.length)]
+  return { key, color: TETRIS_SHAPES[key].color, cells: TETRIS_SHAPES[key].cells.map(row => row.slice()) }
+}
+const tetrisCollides = (board, cells, px, py) => {
+  for (let r = 0; r < cells.length; r++) {
+    for (let c = 0; c < cells[r].length; c++) {
+      if (!cells[r][c]) continue
+      const x = px + c
+      const y = py + r
+      if (x < 0 || x >= TETRIS_WIDTH || y >= TETRIS_HEIGHT) return true
+      if (y >= 0 && board[y][x]) return true
+    }
+  }
+  return false
+}
+const tetrisRotate = (cells) => cells[0].map((_, c) => cells.map(row => row[c]).reverse())
+
+function Tetris() {
+  const stateRef = useRef(null)
+  const softDropRef = useRef(false)
+  const [, setRender] = useState(0)
+  const [running, setRunning] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [softDrop, setSoftDrop] = useState(false)
+  const [level, setLevel] = useState(1)
+
+  const refresh = () => setRender(v => v + 1)
+
+  const newGame = () => {
+    const next = tetrisRandomPiece()
+    const piece = tetrisRandomPiece()
+    stateRef.current = {
+      board: tetrisEmptyBoard(),
+      piece: { ...piece, x: 3, y: 0 },
+      next,
+      score: 0,
+      lines: 0,
+      gameOver: false,
+    }
+    setLevel(1)
+    setPaused(false)
+    setRunning(true)
+    refresh()
+  }
+
+  const lockPiece = (g) => {
+    const { board, piece } = g
+    piece.cells.forEach((row, r) => row.forEach((cell, c) => {
+      if (cell && piece.y + r >= 0) board[piece.y + r][piece.x + c] = piece.color
+    }))
+    let cleared = 0
+    const kept = board.filter(row => {
+      if (row.every(Boolean)) { cleared++; return false }
+      return true
+    })
+    while (kept.length < TETRIS_HEIGHT) kept.unshift(Array(TETRIS_WIDTH).fill(null))
+    g.board = kept
+    if (cleared) {
+      g.lines += cleared
+      g.score += [0, 100, 300, 500, 800][cleared] * level
+      setLevel(1 + Math.floor(g.lines / 10))
+    }
+    const nextPiece = g.next
+    g.next = tetrisRandomPiece()
+    g.piece = { ...nextPiece, x: 3, y: 0 }
+    if (tetrisCollides(g.board, g.piece.cells, g.piece.x, g.piece.y)) {
+      g.gameOver = true
+      setRunning(false)
+    }
+  }
+
+  const step = () => {
+    const g = stateRef.current
+    if (!g || !running || paused || g.gameOver) return
+    if (!tetrisCollides(g.board, g.piece.cells, g.piece.x, g.piece.y + 1)) {
+      g.piece.y += 1
+      if (softDropRef.current) g.score += 1
+    } else {
+      lockPiece(g)
+    }
+    refresh()
+  }
+
+  const move = (dx) => {
+    const g = stateRef.current
+    if (!g || !running || paused || g.gameOver) return
+    if (!tetrisCollides(g.board, g.piece.cells, g.piece.x + dx, g.piece.y)) g.piece.x += dx
+    refresh()
+  }
+
+  const rotate = () => {
+    const g = stateRef.current
+    if (!g || !running || paused || g.gameOver) return
+    const rotated = tetrisRotate(g.piece.cells)
+    for (const kick of [0, -1, 1, -2, 2]) {
+      if (!tetrisCollides(g.board, rotated, g.piece.x + kick, g.piece.y)) {
+        g.piece.cells = rotated
+        g.piece.x += kick
+        break
+      }
+    }
+    refresh()
+  }
+
+  const softStep = () => {
+    const g = stateRef.current
+    if (!g || !running || paused || g.gameOver) return
+    step()
+  }
+
+  useEffect(() => {
+    if (!running || paused) return undefined
+    const speed = softDrop ? 50 : Math.max(100, 800 - (level - 1) * 70)
+    const id = setInterval(step, speed)
+    return () => clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, paused, level, softDrop])
+
+  useEffect(() => {
+    const onKey = (e) => {
+      const g = stateRef.current
+      if (!g || !running) return
+      if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1) }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); move(1) }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); rotate() }
+      else if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        softDropRef.current = true
+        setSoftDrop(true)
+        softStep()
+      }
+    }
+    const onKeyUp = (e) => {
+      if (e.key === 'ArrowDown') { softDropRef.current = false; setSoftDrop(false) }
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKeyUp)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onKeyUp)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, paused])
+
+  const g = stateRef.current
+  const display = g ? g.board.map(row => row.slice()) : tetrisEmptyBoard()
+  if (g && !g.gameOver) {
+    g.piece.cells.forEach((row, r) => row.forEach((cell, c) => {
+      if (cell && g.piece.y + r >= 0 && g.piece.y + r < TETRIS_HEIGHT) display[g.piece.y + r][g.piece.x + c] = g.piece.color
+    }))
+  }
+
+  return (
+    <div>
+      <p className="games-status">
+        {g?.gameOver ? 'Fim de jogo!' : running ? (paused ? 'Pausado' : `Nivel ${level} — ${g?.lines || 0} linhas`) : 'Aperte Jogar para comecar'}
+      </p>
+      <p className="games-score">Pontos: {g?.score || 0} · Linhas: {g?.lines || 0} · Nivel: {level}</p>
+      <div className="tetris-layout">
+        <div className="tetris-board">
+          {display.map((row, r) => row.map((cell, c) => (
+            <div key={`${r}-${c}`} className="tetris-cell" style={cell ? { background: cell } : undefined} />
+          )))}
+        </div>
+        <div className="tetris-side">
+          <p className="tetris-label">Proxima</p>
+          <div className="tetris-next">
+            {g?.next.cells.map((row, r) => row.map((cell, c) => (
+              <div key={`${r}-${c}`} className="tetris-cell" style={cell ? { background: g.next.color } : undefined} />
+            )))}
+          </div>
+          <div className="tetris-buttons">
+            {!running && <button className="games-btn" onClick={newGame}>{g ? 'Jogar de novo' : 'Jogar'}</button>}
+            {running && <button className="games-btn" onClick={() => setPaused(v => !v)}>{paused ? 'Continuar' : 'Pausar'}</button>}
+            {running && <button className="games-btn" onClick={newGame}>Recomecar</button>}
+          </div>
+        </div>
+      </div>
+      <div className="tetris-pad">
+        <button onClick={() => move(-1)} aria-label="Mover para a esquerda">◀</button>
+        <button onClick={rotate} aria-label="Girar peca">⟳</button>
+        <button onClick={() => move(1)} aria-label="Mover para a direita">▶</button>
+        <button onClick={softStep} aria-label="Acelerar queda">▼</button>
+      </div>
+      <p className="games-score">Setas: ◀ ▶ movem · ▲ gira · ▼ acelera a queda</p>
+    </div>
+  )
+}
+
 // ---------------- Sala ----------------
 export default function GamesRoom({ open, onClose }) {
   const [tab, setTab] = useState('velha')
@@ -698,6 +903,7 @@ export default function GamesRoom({ open, onClose }) {
             {tab === 'velha' && <TicTacToe />}
             {tab === 'dama' && <Checkers />}
             {tab === 'xadrez' && <Chess />}
+            {tab === 'tetris' && <Tetris />}
           </div>
           <aside className="games-list" aria-label="Lista de jogos">
             <h3>Jogos</h3>
@@ -713,10 +919,10 @@ export default function GamesRoom({ open, onClose }) {
               <span className="games-list-name">Xadrez</span>
               <span className="games-list-tag">Contra a maquina</span>
             </button>
-            <div className="games-list-item soon" aria-disabled="true">
-              <span className="games-list-name">Em breve</span>
-              <span className="games-list-tag">Novo jogo</span>
-            </div>
+            <button className={tab === 'tetris' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('tetris')}>
+              <span className="games-list-name">Tetris</span>
+              <span className="games-list-tag">Setas do teclado</span>
+            </button>
           </aside>
         </div>
       </div>
