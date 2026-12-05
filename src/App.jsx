@@ -300,10 +300,8 @@ export default function App() {
     const c = canvasRef.current
     if (!c) return
     const ctx = c.getContext('2d')
-    const themeColors = getComputedStyle(c)
-    const waveStartColor = themeColors.getPropertyValue('--color-neon-cyan').trim() || '#00e436'
-    const waveEndColor = themeColors.getPropertyValue('--color-magenta').trim() || '#ff2e88'
-    const waveGlowColor = themeColors.getPropertyValue('--color-sunset-pink').trim() || '#ff2e88'
+    const dpr = window.devicePixelRatio || 1
+    const PIXEL_COLORS = ['#00e436', '#ffd500', '#00e5ff', '#ff2e88', '#ff6b00', '#7b2ff7']
     let raf
     const resize = () => {
       const pixelRatio = window.devicePixelRatio || 1
@@ -334,52 +332,41 @@ export default function App() {
         ambientRef.current.style.setProperty('--audio-opacity', (0.62 + smoothedIntensity * 0.16).toFixed(3))
         ambientRef.current.style.setProperty('--smoke-opacity', (0.16 + smoothedIntensity * 0.22).toFixed(3))
       }
-      const gradient = ctx.createLinearGradient(0, 0, c.width, 0)
-      gradient.addColorStop(0, waveStartColor)
-      gradient.addColorStop(1, waveEndColor)
-      const points = Math.max(128, Math.ceil(c.width / 8))
+      // Retro gamer equalizer: discrete LED bars, stepped heights, no smooth waves.
       const time = Date.now() / 350
-
-      const drawWave = (scale, phase, opacity) => {
-        ctx.beginPath()
-        ctx.moveTo(0, c.height)
-
-        for (let point = 0; point <= points; point++) {
-          const progress = point / points
-          const position = progress * c.width
-          let energy
-
-          if (data?.length) {
-            const sample = Math.min(data.length - 1, progress * (data.length - 1) + phase)
-            const lower = Math.floor(sample)
-            const upper = Math.min(data.length - 1, lower + 1)
-            const blend = sample - lower
-            energy = (data[lower] * (1 - blend) + data[upper] * blend) / 255
-          } else if (playing) {
-            energy = 0.2 + (Math.sin(time + progress * 12 + phase) * 0.5 + 0.5) * 0.3
-          } else {
-            energy = 0.015
-          }
-
-          const envelope = Math.sin(progress * Math.PI)
-          const ripple = playing ? Math.sin(time + progress * 22 + phase) * 0.06 : 0
-          const amplitude = c.height * Math.max(0.015, 0.06 + energy * 0.62 + ripple) * envelope * scale
-          ctx.lineTo(position, c.height - amplitude)
+      const barCount = 48
+      const step = c.width / barCount
+      const barW = Math.max(2 * dpr, step - 3 * dpr)
+      const segH = 6 * dpr
+      const segGap = 2 * dpr
+      const maxH = c.height - 6 * dpr
+      for (let i = 0; i < barCount; i++) {
+        let energy
+        if (data?.length) {
+          const bin = Math.min(data.length - 1, Math.floor((i / barCount) * data.length * 0.7))
+          energy = data[bin] / 255
+        } else if (playing) {
+          energy = 0.25 + (Math.sin(time + i * 0.9) * 0.5 + 0.5) * 0.35
+        } else {
+          energy = 0.05 + (Math.sin(time * 0.4 + i * 0.7) * 0.5 + 0.5) * 0.08
         }
-
-        ctx.lineTo(c.width, c.height)
-        ctx.closePath()
-        ctx.globalAlpha = opacity
-        ctx.fillStyle = gradient
-        ctx.shadowBlur = opacity > 0.5 ? 14 : 4
-        ctx.shadowColor = waveGlowColor
-        ctx.fill()
+        // Quantize to 10 steps so bars jump like 8-bit, never glide.
+        const level = Math.round(energy * 10) / 10
+        const barH = Math.max(segH, Math.round((level * maxH) / segH) * segH)
+        const x = i * step
+        const top = c.height - 3 * dpr - barH
+        const color = level < 0.4 ? PIXEL_COLORS[i % 2 === 0 ? 0 : 2] : level < 0.7 ? PIXEL_COLORS[1] : PIXEL_COLORS[3]
+        // LED segments, bottom-up, with a black outline block behind.
+        ctx.fillStyle = '#000'
+        ctx.fillRect(x, top - 2 * dpr, barW, barH + 2 * dpr)
+        for (let y = c.height - 3 * dpr - segH; y >= top; y -= segH + segGap) {
+          ctx.fillStyle = color
+          ctx.fillRect(x + 1 * dpr, y, barW - 2 * dpr, segH)
+        }
       }
-
-      drawWave(0.68, 5, 0.3)
-      drawWave(1, 0, 1)
-      ctx.globalAlpha = 1
-      ctx.shadowBlur = 0
+      // Pixel baseline.
+      ctx.fillStyle = '#ffd500'
+      ctx.fillRect(0, c.height - 3 * dpr, c.width, 3 * dpr)
       raf = requestAnimationFrame(draw)
     }
     draw()
@@ -422,8 +409,8 @@ export default function App() {
         </div>
       </header>
 
-      <main className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-6 p-6 overflow-hidden">
-        <section className="cyber-card p-6 flex flex-col items-center justify-center">
+      <main className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4 md:gap-5 p-4 md:p-5 overflow-hidden">
+        <section className="cyber-card p-4 flex flex-col items-center justify-center">
           <div className="cyber-cover-frame">
             <img
               src={cover || 'https://via.placeholder.com/600x600/14082b/ffd500?text=RADIO+SUNSET'}
@@ -431,7 +418,7 @@ export default function App() {
               className="cyber-cover"
             />
           </div>
-          <div className="cyber-track-info mt-6">
+          <div className="cyber-track-info mt-4">
             <h2 className="cyber-track-title" title={track.title}>
               {track.title}
             </h2>
@@ -475,12 +462,12 @@ export default function App() {
 
       <footer className="cyber-footer px-6 py-4">
         <div className="flex items-center justify-between">
-          <canvas ref={canvasRef} className="w-full h-12" />
+          <canvas ref={canvasRef} className="w-full h-16 flex-1 min-w-0" />
           <a
             href="https://www.instagram.com/igorppenha/"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[0.7rem] text-[#ffd500]/80 hover:text-[#ffd500] transition-colors underline underline-offset-4"
+            className="flex-none whitespace-nowrap ml-4 text-[0.7rem] text-[#ffd500]/80 hover:text-[#ffd500] transition-colors underline underline-offset-4"
           >
             Desenvolvido por igorppenha
           </a>

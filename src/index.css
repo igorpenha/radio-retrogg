@@ -146,6 +146,8 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .cyber-card {
   position: relative;
   z-index: 20;
+  min-height: 0;
+  overflow: hidden;
   background: var(--color-panel);
   border: 4px solid #ffd500;
   border-radius: 0;
@@ -240,8 +242,10 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 
 .cyber-cover {
   width: 100%;
-  height: auto;
+  height: 100%;
   aspect-ratio: 1;
+  object-fit: cover;
+  display: block;
   border-radius: 0;
   border: 4px solid #000;
   box-shadow: 8px 8px 0 #000;
@@ -251,7 +255,10 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 
 .cyber-cover-frame {
   position: relative;
-  display: inline-block;
+  display: block;
+  flex: none;
+  width: min(100%, 36vh, 380px);
+  aspect-ratio: 1;
   border-radius: 0;
   padding: 6px;
   background: #ffd500;
@@ -279,11 +286,14 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 
 .cyber-track-info {
   text-align: center;
+  flex: none;
+  margin-top: 12px;
+  max-width: 100%;
 }
 
 .cyber-track-title {
   font-family: var(--font-display);
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   line-height: 1.5;
   font-weight: 400;
   letter-spacing: 0.04em;
@@ -434,14 +444,21 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   backdrop-filter: none;
 }
 
+.cyber-footer canvas {
+  border: 3px solid #000;
+  background: #14082b;
+  box-shadow: 4px 4px 0 #000;
+  image-rendering: pixelated;
+  display: block;
+}
+
 @media (max-width: 767px) {
   .cyber-card {
     border-radius: 0;
   }
 
   .cyber-cover-frame {
-    width: 200px;
-    height: 200px;
+    width: min(82vw, 260px);
   }
 
   .cyber-track-title {
