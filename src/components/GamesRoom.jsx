@@ -865,7 +865,7 @@ function Tetris() {
         <div className="tetris-side">
           <p className="tetris-label">Proxima</p>
           <div className="tetris-next">
-            {g?.next.cells.map((row, r) => row.map((cell, c) => (
+            {(g?.next?.cells || []).map((row, r) => row.map((cell, c) => (
               <div key={`${r}-${c}`} className="tetris-cell" style={cell ? { background: g.next.color } : undefined} />
             )))}
           </div>
