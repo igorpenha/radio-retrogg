@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { X, Gamepad2, MessageSquare } from 'lucide-react'
+import { X, Gamepad2 } from 'lucide-react'
 
 // ---------------- Jogo da Velha ----------------
 const LINES = [
@@ -18,13 +18,12 @@ function velhaWinner(board) {
 function TicTacToe() {
   const [board, setBoard] = useState(Array(9).fill(null))
   const [xIsNext, setXIsNext] = useState(true)
-  const [mode, setMode] = useState('bot') // 'bot' | '2p'
   const [score, setScore] = useState({ X: 0, O: 0, E: 0 })
   const winner = velhaWinner(board)
   const draw = !winner && board.every(Boolean)
 
   useEffect(() => {
-    if (mode !== 'bot' || xIsNext || winner || draw) return
+    if (xIsNext || winner || draw) return
     const t = setTimeout(() => {
       const empty = board.map((v, i) => (v ? null : i)).filter(v => v !== null)
       if (!empty.length) return
@@ -45,11 +44,11 @@ function TicTacToe() {
       setXIsNext(true)
     }, 450)
     return () => clearTimeout(t)
-  }, [board, xIsNext, mode, winner, draw])
+  }, [board, xIsNext, winner, draw])
 
   const play = (i) => {
     if (board[i] || winner || draw) return
-    if (mode === 'bot' && !xIsNext) return
+    if (!xIsNext) return
     const next = board.slice()
     next[i] = xIsNext ? 'X' : 'O'
     setBoard(next)
@@ -70,14 +69,6 @@ function TicTacToe() {
 
   return (
     <div>
-      <div className="games-modes">
-        <button className={mode === 'bot' ? 'games-mode active' : 'games-mode'} onClick={() => { setMode('bot'); reset() }}>
-          Contra a maquina
-        </button>
-        <button className={mode === '2p' ? 'games-mode active' : 'games-mode'} onClick={() => { setMode('2p'); reset() }}>
-          2 jogadores
-        </button>
-      </div>
       <div className="games-board-velha">
         {board.map((cell, i) => (
           <button key={i} className={`games-cell ${cell === 'X' ? 'mark-x' : cell === 'O' ? 'mark-o' : ''}`} onClick={() => play(i)} aria-label={`Casa ${i + 1}`}>
@@ -86,7 +77,7 @@ function TicTacToe() {
         ))}
       </div>
       <p className="games-status">
-        {winner ? `Vencedor: ${winner === 'X' ? 'Voce (X)' : mode === 'bot' ? 'Maquina (O)' : 'O'}` : draw ? 'Empate!' : `Vez de ${xIsNext ? 'X' : 'O'}`}
+        {winner ? `Vencedor: ${winner === 'X' ? 'Voce (X)' : 'Maquina (O)'}` : draw ? 'Empate!' : xIsNext ? 'Sua vez (X)' : 'Vez da maquina (O)'}
       </p>
       <p className="games-score">Placar — X: {score.X} · O: {score.O} · Empates: {score.E}</p>
       <button className="games-btn" onClick={() => reset()}>Nova partida</button>
@@ -208,6 +199,7 @@ function Checkers() {
       const target = targets.find(t => t.r === r && t.c === c)
       if (target) { doMove(target); return }
     }
+    if (turn !== 1) return
     if (piece?.player === turn && (!mustContinue || (mustContinue.r === r && mustContinue.c === c))) {
       setSelected(selected?.r === r && selected?.c === c ? null : { r, c })
     } else {
@@ -223,10 +215,53 @@ function Checkers() {
     setWinner(null)
   }
 
+  // Maquina (jogador 2, rosa): captura quando pode, senao joga aleatorio.
+  useEffect(() => {
+    if (turn !== 2 || winner) return
+    const t = setTimeout(() => {
+      setBoard(prev => {
+        let b = prev.map(row => row.map(p => (p ? { ...p } : null)))
+        let current = { r: -1, c: -1 }
+        // Escolhe uma peca da maquina com captura; senao, qualquer jogada.
+        const options = []
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if (b[r][c]?.player !== 2) continue
+            const { moves, captures } = pieceMoves(b, r, c)
+            captures.forEach(m => options.push({ from: { r, c }, to: m, capture: true }))
+            moves.forEach(m => options.push({ from: { r, c }, to: m, capture: false }))
+          }
+        }
+        if (!options.length) { setWinner(1); return prev }
+        const captures = options.filter(o => o.capture)
+        let pick = (captures.length ? captures : options)[Math.floor(Math.random() * (captures.length ? captures.length : options.length))]
+        // Aplica a jogada e encadeia capturas da mesma peca.
+        for (;;) {
+          const piece = b[pick.from.r][pick.from.c]
+          b[pick.from.r][pick.from.c] = null
+          if (pick.to.captured) b[pick.to.captured.r][pick.to.captured.c] = null
+          if (pick.to.r === 7) piece.king = true
+          b[pick.to.r][pick.to.c] = piece
+          current = { r: pick.to.r, c: pick.to.c }
+          if (!pick.to.captured) break
+          const again = pieceMoves(b, current.r, current.c).captures
+          if (!again.length) break
+          pick = { from: current, to: again[Math.floor(Math.random() * again.length)], capture: true }
+        }
+        const p1Count = b.flat().filter(p => p?.player === 1).length
+        if (p1Count === 0) { setWinner(2); return b }
+        if (!hasAnyMove(b, 1)) { setWinner(2); return b }
+        setTurn(1)
+        return b
+      })
+    }, 650)
+    return () => clearTimeout(t)
+  }, [turn, winner])
+
   return (
     <div>
       <p className="games-status">
-        {winner ? `Vencedor: Jogador ${winner}` : `Vez do Jogador ${turn} ${turn === 1 ? '(verde, embaixo)' : '(rosa, em cima)'}`}
+        {winner ? (winner === 1 ? 'Voce venceu!' : 'A maquina venceu!') : turn === 1 ? 'Sua vez (verde, embaixo)' : 'Vez da maquina (rosa, em cima)'}
         {mustContinue ? ' — capture de novo com a mesma peca!' : ''}
       </p>
       <p className="games-score">Pecas — Jogador 1: {counts.p1} · Jogador 2: {counts.p2}</p>
@@ -271,25 +306,10 @@ export default function GamesRoom({ open, onClose }) {
         <div className="games-tabs">
           <button className={tab === 'velha' ? 'games-tab active' : 'games-tab'} onClick={() => setTab('velha')}>Jogo da Velha</button>
           <button className={tab === 'dama' ? 'games-tab active' : 'games-tab'} onClick={() => setTab('dama')}>Jogo da Dama</button>
-          <button className={tab === 'chat' ? 'games-tab active' : 'games-tab'} onClick={() => setTab('chat')}>
-            <MessageSquare size={14} /> Chat da sala
-          </button>
         </div>
         <div className="games-body">
           {tab === 'velha' && <TicTacToe />}
           {tab === 'dama' && <Checkers />}
-          {tab === 'chat' && (
-            <div>
-              <p className="games-status">Chat da sala — em breve, com Firebase.</p>
-              <p className="games-hint">
-                O chat e o jogo online com um ouvinte vao usar o Firebase Realtime Database:
-                voce cria o projeto no Firebase, ativa o Realtime Database e me passa a
-                configuracao do app web. Ai eu ligo o chat da sala e o convite para jogar
-                contra um ouvinte, com apelido e sem login.
-              </p>
-              <p className="games-hint">Por enquanto, os jogos aqui sao locais, na mesma tela.</p>
-            </div>
-          )}
         </div>
       </div>
     </div>
