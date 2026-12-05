@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { Play, Pause, Volume2, VolumeX, Gamepad2 } from 'lucide-react'
 import { radioConfig } from './config/radioConfig.js'
 import LyricsPanel from './components/LyricsPanel.jsx'
+import { fixMojibake } from './utils/fixMojibake.js'
 import GamesRoom from './components/GamesRoom.jsx'
 
 const { STREAM_URL, STATUS_JSON_URL, POLLING_INTERVAL, DEFAULT_COVER } = radioConfig
@@ -10,7 +11,7 @@ const LOCAL_TRACK_TIMEOUT = 3000
 const FALLBACK_LOOKUP_INTERVAL = 30_000
 
 function cleanMetadataText(value) {
-  return typeof value === 'string' ? value.trim() : ''
+  return typeof value === 'string' ? fixMojibake(value.trim()) : ''
 }
 
 function parseTitle(raw, sourceArtist = '') {
@@ -49,8 +50,8 @@ async function fetchTrackInfo(searchTerm) {
     const item = data?.results?.[0]
     if (!item) return null
     return {
-      artist: item.artistName || '',
-      album: item.collectionName || '',
+      artist: fixMojibake(item.artistName || ''),
+      album: fixMojibake(item.collectionName || ''),
       cover: item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '600x600bb') : DEFAULT_COVER,
     }
   } catch {
@@ -204,7 +205,7 @@ export default function App() {
             })
             if (!txtRes.ok) throw new Error(`Local track metadata request failed: HTTP ${txtRes.status}`)
             const text = await txtRes.text()
-            finalRawTitle = text.replace(/^\uFEFF/, '').trim()
+            finalRawTitle = fixMojibake(text.replace(/^\uFEFF/, '').trim())
           } catch (error) {
             if (active && requestId === metadataRequestIdRef.current && (error.name !== 'AbortError' || fallbackTimedOut)) {
               console.warn(

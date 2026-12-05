@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { fixMojibake } from '../utils/fixMojibake.js'
 
 function cleanSyncedLyrics(lyrics) {
   return lyrics
@@ -33,13 +34,13 @@ export function useLyrics(track, refreshToken = 0) {
 
         const plainMatch = results.find(item => typeof item.plainLyrics === 'string' && item.plainLyrics.trim())
         if (plainMatch) {
-          setLoadedLyrics({ key: lookupKey, text: plainMatch.plainLyrics.trim(), status: 'ready' })
+          setLoadedLyrics({ key: lookupKey, text: fixMojibake(plainMatch.plainLyrics.trim()), status: 'ready' })
           return
         }
 
         const syncedMatch = results.find(item => typeof item.syncedLyrics === 'string' && cleanSyncedLyrics(item.syncedLyrics))
         if (syncedMatch) {
-          setLoadedLyrics({ key: lookupKey, text: cleanSyncedLyrics(syncedMatch.syncedLyrics), status: 'ready' })
+          setLoadedLyrics({ key: lookupKey, text: fixMojibake(cleanSyncedLyrics(syncedMatch.syncedLyrics)), status: 'ready' })
           return
         }
 
