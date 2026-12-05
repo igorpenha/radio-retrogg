@@ -69,6 +69,7 @@ export default function App() {
   const [status, setStatus] = useState('offline')
   const [lyricsRefreshToken, setLyricsRefreshToken] = useState(0)
   const canvasRef = useRef(null)
+  const starCanvasRef = useRef(null)
   const audioRef = useRef(null)
   const audioCtxRef = useRef(null)
   const analyserRef = useRef(null)
@@ -377,11 +378,89 @@ export default function App() {
     }
   }, [playing])
 
+  // Viagem astral: campo de estrelas em warp, so anda quando a musica toca.
+  useEffect(() => {
+    const c = starCanvasRef.current
+    if (!c) return
+    const ctx = c.getContext('2d')
+    const dpr = window.devicePixelRatio || 1
+    let w = 0
+    let h = 0
+    let raf
+    const resize = () => {
+      w = c.clientWidth
+      h = c.clientHeight
+      c.width = Math.round(w * dpr)
+      c.height = Math.round(h * dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+    resize()
+    window.addEventListener('resize', resize)
+    const STAR_COLORS = ['#ffffff', '#ffffff', '#ffffff', '#ffd500', '#00e5ff', '#ff2e88', '#00e436']
+    const stars = Array.from({ length: 220 }, () => ({
+      x: Math.random() * 2 - 1,
+      y: Math.random() * 2 - 1,
+      z: Math.random() * 0.9 + 0.1,
+      color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)],
+    }))
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h)
+      const analyser = analyserRef.current
+      let intensity = 0
+      if (analyser && playing) {
+        const data = new Uint8Array(analyser.frequencyBinCount)
+        analyser.getByteFrequencyData(data)
+        intensity = data.reduce((sum, value) => sum + value, 0) / (data.length * 255)
+      }
+      // Parado = velocidade zero: as estrelas congelam, a viagem para.
+      const speed = playing ? 0.012 + intensity * 0.05 : 0
+      c.style.opacity = playing ? '1' : '0.5'
+      const cx = w / 2
+      const cy = h / 2
+      for (const star of stars) {
+        const prevZ = star.z
+        star.z -= speed * (0.6 + (1 - star.z))
+        let respawned = false
+        if (star.z <= 0.05) {
+          star.x = Math.random() * 2 - 1
+          star.y = Math.random() * 2 - 1
+          star.z = 1
+          respawned = true
+        }
+        const px = cx + (star.x / star.z) * cx * 0.9
+        const py = cy + (star.y / star.z) * cy * 0.9
+        const size = (1 - star.z) * 3 + 0.6
+        ctx.globalAlpha = Math.min(1, (1 - star.z) * 1.4)
+        ctx.strokeStyle = star.color
+        ctx.fillStyle = star.color
+        if (speed > 0 && !respawned) {
+          const prevPx = cx + (star.x / prevZ) * cx * 0.9
+          const prevPy = cy + (star.y / prevZ) * cy * 0.9
+          ctx.lineWidth = size
+          ctx.beginPath()
+          ctx.moveTo(prevPx, prevPy)
+          ctx.lineTo(px, py)
+          ctx.stroke()
+        } else {
+          ctx.fillRect(px - size / 2, py - size / 2, size, size)
+        }
+      }
+      ctx.globalAlpha = 1
+      raf = requestAnimationFrame(draw)
+    }
+    draw()
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', resize)
+    }
+  }, [playing])
+
   return (
     <div className="app-shell min-h-screen flex flex-col overflow-hidden">
       <div className="cyber-bg" aria-hidden="true">
         <div className="cyber-grid" />
         <div className="cyber-smoke" />
+        <canvas ref={starCanvasRef} className="cyber-stars" aria-hidden="true" />
         <div ref={ambientRef} className="cyber-audio-reactive" />
         <div className="cyber-scanlines" />
         <div className="cyber-vignette" />
