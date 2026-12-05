@@ -117,12 +117,11 @@ function initialBoard() {
 function pieceMoves(board, r, c) {
   const piece = board[r][c]
   if (!piece) return { moves: [], captures: [] }
-  const dirs = piece.king ? DIRS_KING : piece.player === 1 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]
   const moves = []
   const captures = []
-  for (const [dr, dc] of dirs) {
-    if (piece.king) {
-      // Dama voadora: desliza o tabuleiro inteiro na diagonal.
+  if (piece.king) {
+    // Dama voadora: desliza o tabuleiro inteiro na diagonal.
+    for (const [dr, dc] of DIRS_KING) {
       let step = 1
       while (inBounds(r + dr * step, c + dc * step) && !board[r + dr * step][c + dc * step]) {
         moves.push({ r: r + dr * step, c: c + dc * step })
@@ -139,10 +138,18 @@ function pieceMoves(board, r, c) {
           land++
         }
       }
-    } else {
+    }
+  } else {
+    // Peca comum: anda so para frente, mas captura para frente E para tras.
+    const moveDirs = piece.player === 1 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]
+    for (const [dr, dc] of moveDirs) {
       const nr = r + dr
       const nc = c + dc
       if (inBounds(nr, nc) && !board[nr][nc]) moves.push({ r: nr, c: nc })
+    }
+    for (const [dr, dc] of DIRS_KING) {
+      const nr = r + dr
+      const nc = c + dc
       const jr = r + dr * 2
       const jc = c + dc * 2
       if (inBounds(jr, jc) && inBounds(nr, nc) && board[nr][nc] && board[nr][nc].player !== piece.player && !board[jr][jc]) {
@@ -378,7 +385,7 @@ function Checkers() {
           )
         }))}
       </div>
-      <p className="games-hint">Regras: anda 1 casa na diagonal, captura pulando a peca adversaria. Captura obrigatoria quando existir. Chegou no fim, vira dama (★) — e a dama voa: se movimenta pelo tabuleiro inteiro na diagonal e pode capturar de longe, pousando em qualquer casa vazia depois da peca capturada.</p>
+      <p className="games-hint">Regras: anda 1 casa na diagonal, so para frente. Mas captura para frente E para tras, pulando a peca adversaria — inclusive em cadeia, avancando e retrocedendo conforme a oportunidade. Captura obrigatoria quando existir. Chegou no fim, vira dama (★) — e a dama voa: se movimenta pelo tabuleiro inteiro na diagonal e pode capturar de longe, pousando em qualquer casa vazia depois da peca capturada.</p>
       <button className="games-btn" onClick={reset}>Nova partida</button>
     </div>
   )
