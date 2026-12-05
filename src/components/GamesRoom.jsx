@@ -248,38 +248,23 @@ function Checkers() {
     setWinner(null)
   }
 
-  // Maquina (jogador 2, rosa): avalia cada jogada — material, promocao,
-  // avanco, seguranca — e escolhe a melhor, com um pouco de variacao.
-  const evaluateBoard = (b) => {
+  // Maquina (jogador 2, rosa): busca com minimax + poda alfa-beta.
+  // Antes ela so olhava 1 lance e o calculo de "peca exposta" estava
+  // invertido, por isso ela andava para dentro das suas capturas.
+  // Agora ela simula 3 lances a frente (voce -> ela -> voce) e so
+  // escolhe uma jogada se, depois da sua resposta, ela continua bem.
+  const evaluate = (b) => {
     let score = 0
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const piece = b[r][c]
         if (!piece) continue
-        const value = piece.king ? 3 : 1
+        const value = piece.king ? 300 : 100
         const advance = piece.player === 2 ? r : 7 - r
         const center = 1.5 - (Math.abs(3.5 - c) + Math.abs(3.5 - r)) / 7
-        const s = value * 10 + advance * 0.4 + center * 0.3
+        const homeRow = (piece.player === 2 && r === 0) || (piece.player === 1 && r === 7) ? 4 : 0
+        const s = value + advance * 5 + center * 2 + homeRow
         score += piece.player === 2 ? s : -s
-      }
-    }
-    // Peca exposta a captura no proximo lance perde valor.
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const piece = b[r][c]
-        if (!piece) continue
-        for (const [dr, dc] of DIRS_KING) {
-          const ar = r + dr
-          const ac = c + dc
-          const jr = r + dr * 2
-          const jc = c + dc * 2
-          if (!inBounds(ar, ac) || !inBounds(jr, jc)) continue
-          const attacker = b[ar][ac]
-          if (attacker && attacker.player !== piece.player && !b[jr][jc]) {
-            const dirs = attacker.king ? DIRS_KING : attacker.player === 1 ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]
-            if (dirs.some(([x, y]) => x === -dr && y === -dc)) score += piece.player === 2 ? -2.5 : 2.5
-          }
-        }
       }
     }
     return score
@@ -295,42 +280,72 @@ function Checkers() {
     return next
   }
 
+  // Todos os tabuleiros possiveis depois de um turno completo de `player`
+  // (inclui as ramificacoes de capturas em cadeia da mesma peca).
+  const generateTurns = (b, player) => {
+    const results = []
+    const expand = (board, pos) => {
+      const positions = pos ? [pos] : (() => { const all = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c]?.player === player) all.push({ r, c }); return all })()
+      const options = []
+      for (const p of positions) {
+        const { moves, captures } = pieceMoves(board, p.r, p.c)
+        captures.forEach(m => options.push({ from: p, to: m, capture: true }))
+        if (!pos) moves.forEach(m => options.push({ from: p, to: m, capture: false }))
+      }
+      const forced = options.filter(o => o.capture)
+      const pool = forced.length ? forced : options
+      for (const opt of pool) {
+        const nb = applyMoveTo(board, opt.from, opt.to)
+        if (opt.capture && pieceMoves(nb, opt.to.r, opt.to.c).captures.length) {
+          expand(nb, { r: opt.to.r, c: opt.to.c })
+        } else {
+          results.push(nb)
+        }
+      }
+    }
+    expand(b, null)
+    return results
+  }
+
+  const minimax = (b, depth, alpha, beta, player) => {
+    if (depth === 0) return evaluate(b)
+    const turns = generateTurns(b, player)
+    if (!turns.length) return player === 2 ? -100000 : 100000
+    const nextPlayer = player === 2 ? 1 : 2
+    if (player === 2) {
+      let best = -Infinity
+      for (const t of turns) {
+        best = Math.max(best, minimax(t, depth - 1, alpha, beta, nextPlayer))
+        alpha = Math.max(alpha, best)
+        if (beta <= alpha) break
+      }
+      return best
+    }
+    let best = Infinity
+    for (const t of turns) {
+      best = Math.min(best, minimax(t, depth - 1, alpha, beta, nextPlayer))
+      beta = Math.min(beta, best)
+      if (beta <= alpha) break
+    }
+    return best
+  }
+
   useEffect(() => {
     if (turn !== 2 || winner) return
     const t = setTimeout(() => {
-      setBoard(prev => {
-        let b = prev.map(row => row.map(p => (p ? { ...p } : null)))
-        // Encadeia capturas da mesma peca, sempre escolhendo a melhor.
-        let from = null
-        for (;;) {
-          const options = []
-          const pieces = from ? [from] : (() => { const all = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (b[r][c]?.player === 2) all.push({ r, c }); return all })()
-          for (const pos of pieces) {
-            const { moves, captures } = pieceMoves(b, pos.r, pos.c)
-            captures.forEach(m => options.push({ from: pos, to: m, capture: true }))
-            if (!from) moves.forEach(m => options.push({ from: pos, to: m, capture: false }))
-          }
-          if (!options.length) { if (!from) setWinner(1); return prev }
-          const forced = options.filter(o => o.capture)
-          const pool = forced.length ? forced : options
-          let best = null
-          let bestScore = -Infinity
-          for (const opt of pool) {
-            const score = evaluateBoard(applyMoveTo(b, opt.from, opt.to)) + Math.random() * 0.6
-            if (score > bestScore) { bestScore = score; best = opt }
-          }
-          b = applyMoveTo(b, best.from, best.to)
-          if (!best.capture) break
-          const again = pieceMoves(b, best.to.r, best.to.c).captures
-          if (!again.length) break
-          from = { r: best.to.r, c: best.to.c }
-        }
-        const p1Count = b.flat().filter(p => p?.player === 1).length
-        if (p1Count === 0) { setWinner(2); return b }
-        if (!hasAnyMove(b, 1)) { setWinner(2); return b }
-        setTurn(1)
-        return b
-      })
+      const turns = generateTurns(board, 2)
+      if (!turns.length) { setWinner(1); return }
+      let bestBoard = turns[0]
+      let bestScore = -Infinity
+      for (const tb of turns) {
+        const score = minimax(tb, 3, -Infinity, Infinity, 1) + Math.random() * 2
+        if (score > bestScore) { bestScore = score; bestBoard = tb }
+      }
+      setBoard(bestBoard)
+      const p1Count = bestBoard.flat().filter(p => p?.player === 1).length
+      if (p1Count === 0) { setWinner(2); return }
+      if (!hasAnyMove(bestBoard, 1)) { setWinner(2); return }
+      setTurn(1)
     }, 650)
     return () => clearTimeout(t)
   }, [turn, winner])
