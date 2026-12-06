@@ -1361,9 +1361,247 @@ function Minesweeper({ onScore }) {
   )
 }
 
+
+// ---------------- Domino ----------------
+const DOMINO_PIPS = { 0: [], 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }
+
+function DominoPips({ value }) {
+  return (
+    <span className="domino-pips">
+      {Array.from({ length: 9 }, (_, i) => (
+        <span key={i} className={`domino-pip${DOMINO_PIPS[value].includes(i + 1) ? ' on' : ''}`} />
+      ))}
+    </span>
+  )
+}
+
+function DominoTile({ left, right, onClick, selected, disabled, staticTile }) {
+  const inner = (
+    <>
+      <span className="domino-half"><DominoPips value={left} /></span>
+      <span className="domino-half"><DominoPips value={right} /></span>
+    </>
+  )
+  if (staticTile) return <span className="domino-tile">{inner}</span>
+  return (
+    <button className={`domino-tile${selected ? ' selected' : ''}`} onClick={onClick} disabled={disabled}>
+      {inner}
+    </button>
+  )
+}
+
+function dominoMachineMove(hand, leftEnd, rightEnd) {
+  const moves = []
+  hand.forEach((t, i) => {
+    if (t.a === leftEnd || t.b === leftEnd) moves.push({ i, side: 'left' })
+    if (t.a === rightEnd || t.b === rightEnd) moves.push({ i, side: 'right' })
+  })
+  if (!moves.length) return null
+  moves.sort((m1, m2) => {
+    const t1 = hand[m1.i]
+    const t2 = hand[m2.i]
+    const p1 = t1.a + t1.b + (t1.a === t1.b ? 2 : 0)
+    const p2 = t2.a + t2.b + (t2.a === t2.b ? 2 : 0)
+    return p2 - p1
+  })
+  return moves[0]
+}
+
+function Domino({ onScore }) {
+  const stateRef = useRef(null)
+  const [, setRender] = useState(0)
+  const [selected, setSelected] = useState(null)
+  const refresh = () => setRender(v => v + 1)
+
+  const deal = () => {
+    const deck = []
+    for (let a = 0; a <= 6; a++) for (let b = a; b <= 6; b++) deck.push({ a, b })
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      const tmp = deck[i]
+      deck[i] = deck[j]
+      deck[j] = tmp
+    }
+    const humanHand = deck.slice(0, 14)
+    const machineHand = deck.slice(14, 28)
+    const bestDouble = hand => hand.reduce((m, t) => (t.a === t.b ? Math.max(m, t.a) : m), -1)
+    const starter = bestDouble(humanHand) >= bestDouble(machineHand) ? 'human' : 'machine'
+    stateRef.current = {
+      humanHand,
+      machineHand,
+      chain: [],
+      turn: starter,
+      passes: 0,
+      winner: null,
+      message: starter === 'human' ? 'Voce comeca! Jogue uma peca.' : 'A maquina comeca!',
+    }
+    setSelected(null)
+    refresh()
+  }
+
+  useEffect(() => { deal() }, [])
+
+  const ends = g => (g.chain.length ? { left: g.chain[0].left, right: g.chain[g.chain.length - 1].right } : null)
+
+  const playableSides = (g, tile) => {
+    if (!g.chain.length) return ['start']
+    const e = ends(g)
+    const sides = []
+    if (tile.a === e.left || tile.b === e.left) sides.push('left')
+    if (tile.a === e.right || tile.b === e.right) sides.push('right')
+    return sides
+  }
+
+  const place = (tile, side, who) => {
+    const g = stateRef.current
+    if (!g || g.winner) return
+    const hand = who === 'human' ? g.humanHand : g.machineHand
+    const idx = hand.indexOf(tile)
+    if (idx < 0) return
+    let oriented
+    if (!g.chain.length) oriented = { left: tile.a, right: tile.b }
+    else if (side === 'left') {
+      const e = ends(g)
+      oriented = tile.a === e.left ? { left: tile.b, right: tile.a } : { left: tile.a, right: tile.b }
+    } else {
+      const e = ends(g)
+      oriented = tile.a === e.right ? { left: tile.a, right: tile.b } : { left: tile.b, right: tile.a }
+    }
+    const nextHand = hand.filter((_, i) => i !== idx)
+    const nextChain = side === 'left' ? [oriented, ...g.chain] : [...g.chain, oriented]
+    if (who === 'human') g.humanHand = nextHand
+    else g.machineHand = nextHand
+    g.chain = nextChain
+    g.passes = 0
+    if (nextHand.length === 0) {
+      g.winner = who
+      g.message = who === 'human' ? 'Voce venceu! Zerou as pecas!' : 'A maquina venceu! Zerou as pecas!'
+      if (who === 'human') onScore?.('domino', 100)
+    } else {
+      g.turn = who === 'human' ? 'machine' : 'human'
+      g.message = who === 'human' ? 'Vez da maquina...' : 'Sua vez!'
+    }
+    setSelected(null)
+    refresh()
+  }
+
+  const pass = who => {
+    const g = stateRef.current
+    if (!g || g.winner) return
+    g.passes += 1
+    if (g.passes >= 2) {
+      const pips = hand => hand.reduce((sum, t) => sum + t.a + t.b, 0)
+      const hp = pips(g.humanHand)
+      const mp = pips(g.machineHand)
+      if (hp < mp) {
+        g.winner = 'human'
+        g.message = `Jogo fechado! Voce venceu (${hp} x ${mp} pontos)!`
+        onScore?.('domino', 100)
+      } else if (mp < hp) {
+        g.winner = 'machine'
+        g.message = `Jogo fechado! A maquina venceu (${mp} x ${hp} pontos)!`
+      } else {
+        g.winner = 'draw'
+        g.message = 'Jogo fechado! Empate!'
+      }
+    } else {
+      g.turn = who === 'human' ? 'machine' : 'human'
+      g.message = who === 'human' ? 'Voce nao tem peca, passou a vez.' : 'A maquina nao tem peca, passou a vez.'
+    }
+    refresh()
+  }
+
+  const g = stateRef.current
+
+  useEffect(() => {
+    if (!g || g.turn !== 'machine' || g.winner) return undefined
+    const t = setTimeout(() => {
+      const gg = stateRef.current
+      if (!gg || gg.turn !== 'machine' || gg.winner) return
+      if (!gg.chain.length) {
+        const best = [...gg.machineHand].filter(t => t.a === t.b).sort((x, y) => y.a - x.a)[0] || gg.machineHand[0]
+        place(best, 'start', 'machine')
+        return
+      }
+      const e = ends(gg)
+      const move = dominoMachineMove(gg.machineHand, e.left, e.right)
+      if (!move) pass('machine')
+      else place(gg.machineHand[move.i], move.side, 'machine')
+    }, 700)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g?.turn, g?.chain.length, g?.winner])
+
+  const onTileClick = (tile, idx) => {
+    const gg = stateRef.current
+    if (!gg || gg.turn !== 'human' || gg.winner) return
+    const sides = playableSides(gg, tile)
+    if (!sides.length) return
+    if (sides.length === 1) place(tile, sides[0], 'human')
+    else setSelected(idx)
+  }
+
+  const humanMoves = g && g.turn === 'human' && !g.winner
+    ? g.humanHand.some(t => playableSides(g, t).length > 0)
+    : true
+  const selectedTile = selected !== null && g ? g.humanHand[selected] : null
+  const selectedSides = selectedTile && g ? playableSides(g, selectedTile) : []
+
+  return (
+    <div>
+      <p className="games-status">{g?.message || 'Embaralhando...'}</p>
+      <p className="games-score">
+        Voce: {g?.humanHand.length || 0} pecas · Maquina: {g?.machineHand.length || 0} pecas
+        {g?.chain.length ? ` · Pontas: ${g.chain[0].left} | ${g.chain[g.chain.length - 1].right}` : ''}
+      </p>
+      <div className="domino-machine-hand" aria-label="Pecas da maquina">
+        {(g?.machineHand || []).map((_, i) => (
+          <span key={i} className="domino-back" />
+        ))}
+      </div>
+      <div className="domino-chain">
+        {!g?.chain.length && <span className="domino-chain-empty">Mesa vazia, jogue a primeira peca</span>}
+        {(g?.chain || []).map((t, i) => (
+          <DominoTile key={i} left={t.left} right={t.right} staticTile />
+        ))}
+      </div>
+      <div className="domino-hand">
+        {(g?.humanHand || []).map((t, i) => {
+          const sides = g ? playableSides(g, t) : []
+          const playable = g?.turn === 'human' && !g.winner && sides.length > 0
+          return (
+            <DominoTile
+              key={`${t.a}-${t.b}`}
+              left={t.a}
+              right={t.b}
+              selected={selected === i}
+              disabled={!playable}
+              onClick={() => onTileClick(t, i)}
+            />
+          )
+        })}
+      </div>
+      {selectedTile && (
+        <div className="tetris-buttons">
+          <button className="games-btn" disabled={!selectedSides.includes('left')} onClick={() => place(selectedTile, 'left', 'human')}>◀ Esquerda</button>
+          <button className="games-btn" disabled={!selectedSides.includes('right')} onClick={() => place(selectedTile, 'right', 'human')}>Direita ▶</button>
+          <button className="games-btn" onClick={() => setSelected(null)}>Cancelar</button>
+        </div>
+      )}
+      <div className="tetris-buttons">
+        {g?.turn === 'human' && !g.winner && g.chain.length > 0 && !humanMoves && (
+          <button className="games-btn" onClick={() => pass('human')}>Passar a vez</button>
+        )}
+        <button className="games-btn" onClick={deal}>Embaralhar</button>
+      </div>
+      <p className="games-score">Clique numa peca verde para jogar · 14 pecas para cada lado</p>
+    </div>
+  )
+}
+
 // ---------------- Sala ----------------
-const GAME_NAMES = { velha: 'Velha', dama: 'Dama', xadrez: 'Xadrez', tetris: 'Tetris', snake: 'Cobrinha', pong: 'Pong', campo: 'Campo Minado' }
-const GAME_ORDER = ['velha', 'dama', 'xadrez', 'tetris', 'snake', 'pong', 'campo']
+const GAME_NAMES = { velha: 'Velha', dama: 'Dama', xadrez: 'Xadrez', tetris: 'Tetris', snake: 'Cobrinha', pong: 'Pong', campo: 'Campo Minado', domino: 'Dominó' }
+const GAME_ORDER = ['velha', 'dama', 'xadrez', 'tetris', 'snake', 'pong', 'campo', 'domino']
 
 function loadScores() {
   try {
@@ -1434,6 +1672,7 @@ export default function GamesRoom({ open, onClose }) {
             {tab === 'snake' && <Snake onScore={reportScore} />}
             {tab === 'pong' && <Pong onScore={reportScore} />}
             {tab === 'campo' && <Minesweeper onScore={reportScore} />}
+            {tab === 'domino' && <Domino onScore={reportScore} />}
           </div>
           <aside className="games-list" aria-label="Lista de jogos">
             <h3>Jogos</h3>
@@ -1464,6 +1703,10 @@ export default function GamesRoom({ open, onClose }) {
             <button className={tab === 'campo' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('campo')}>
               <span className="games-list-name">Campo Minado</span>
               <span className="games-list-tag">9x9, 10 minas</span>
+            </button>
+            <button className={tab === 'domino' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('domino')}>
+              <span className="games-list-name">Dominó</span>
+              <span className="games-list-tag">Contra a maquina · 14 pecas</span>
             </button>
           </aside>
         </div>
