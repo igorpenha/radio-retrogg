@@ -7,6 +7,7 @@
 //      genesis (.md) | n64 (.z64) | nds (.nds)
 export const EMULATOR_GAMES = [
   { id: 'super-mario-world', title: 'Super Mario World', system: 'snes', systemLabel: 'SNES', core: 'snes', file: 'Super Mario World (USA).smc' },
+  { id: 'mega-man-x3', title: 'Mega Man X3', system: 'snes', systemLabel: 'SNES', core: 'snes', file: 'Mega Man X3 (USA).smc' },
 ]
 
 export function emulatorGameUrl(game) {
