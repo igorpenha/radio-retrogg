@@ -268,7 +268,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   position: relative;
   display: block;
   flex: none;
-  width: min(100%, 30vh, 320px);
+  width: min(100%, 46vh, 460px);
   aspect-ratio: 1;
   border-radius: 0;
   padding: 6px;
@@ -473,7 +473,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   }
 
   .cyber-cover-frame {
-    width: min(82vw, 260px);
+    width: min(82vw, 300px);
   }
 
   .cyber-track-title {

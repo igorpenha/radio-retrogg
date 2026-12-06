@@ -496,7 +496,7 @@ export default function App() {
       </header>
 
       <main className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4 md:gap-5 p-4 md:p-5 overflow-hidden">
-        <section className="cyber-card p-4 flex flex-col items-center justify-center">
+        <section className="cyber-card p-6 flex flex-col items-center justify-between">
           <div className="cyber-cover-frame">
             <img
               src={cover || LOGO_GGXD}
