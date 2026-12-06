@@ -1,3 +1,5 @@
+import { LOGO_GGXD } from '../assets/logoGgxd.js'
+
 function resolveEndpointUrl(value, fallback) {
   const url = value || fallback
   if (!import.meta.env.DEV) return url
@@ -16,5 +18,5 @@ export const radioConfig = {
     'https://sunset.igorfucknsystem.com.br/status-json.xsl',
   ),
   POLLING_INTERVAL: 3000,
-  DEFAULT_COVER: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=600&q=80',
+  DEFAULT_COVER: LOGO_GGXD,
 }

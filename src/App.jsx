@@ -3,6 +3,7 @@ import { Play, Pause, Volume2, VolumeX, Gamepad2 } from 'lucide-react'
 import { radioConfig } from './config/radioConfig.js'
 import LyricsPanel from './components/LyricsPanel.jsx'
 import { fixMojibake } from './utils/fixMojibake.js'
+import { LOGO_GGXD } from './assets/logoGgxd.js'
 import GamesRoom from './components/GamesRoom.jsx'
 
 const { STREAM_URL, STATUS_JSON_URL, POLLING_INTERVAL, DEFAULT_COVER } = radioConfig
@@ -471,7 +472,7 @@ export default function App() {
 
       <header className="cyber-header flex items-center justify-between px-6 py-4">
         <div className="radio-brand flex items-center gap-3">
-          <span className="radio-brand__mark" aria-hidden="true" />
+          <img src={LOGO_GGXD} alt="Logo Radio GGxD" className="radio-brand__logo" />
           <h1 className="cyber-title text-xl md:text-2xl tracking-tight" aria-label="Radio GGxD">
             RADIO GGXD
           </h1>
@@ -495,7 +496,7 @@ export default function App() {
         <section className="cyber-card p-4 flex flex-col items-center justify-center">
           <div className="cyber-cover-frame">
             <img
-              src={cover || 'https://via.placeholder.com/600x600/14082b/ffd500?text=RADIO+GGXD'}
+              src={cover || LOGO_GGXD}
               alt={track.hasMetadata ? `Capa de ${track.title} por ${track.artist}` : 'Capa padrão da Radio GGxD'}
               className="cyber-cover"
             />
