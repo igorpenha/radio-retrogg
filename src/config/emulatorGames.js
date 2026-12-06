@@ -1,4 +1,4 @@
-// Jogos de emulador (EmulatorJS, roda no navegador).
+// Jogos de emulador (WebRetro / RetroArch em WebAssembly, roda no navegador).
 // As ROMs ficam em public/roms/<sistema>/ no PC do Igor e NAO vao para o
 // GitHub (arquivos binarios). Para adicionar um jogo:
 //   1) copie a ROM para public/roms/<sistema>/

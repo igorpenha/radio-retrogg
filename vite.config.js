@@ -8,12 +8,16 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 4173,
     allowedHosts: ['radiosunset.igorfucknsystem.com.br', 'radioggxd.igorfucknsystem.com.br'],
+    // O player WebRetro (iframe de outro dominio) busca a ROM aqui.
+    headers: { 'Access-Control-Allow-Origin': '*' },
   },
   server: {
     host: '0.0.0.0',
     port: 5180,
     strictPort: false,
     allowedHosts: ['radiosunset.igorfucknsystem.com.br', 'radioggxd.igorfucknsystem.com.br'],
+    // O player WebRetro (iframe de outro dominio) busca a ROM aqui.
+    headers: { 'Access-Control-Allow-Origin': '*' },
     watch: {
       ignored: [
         '**/tocando.txt',
