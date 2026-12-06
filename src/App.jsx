@@ -3,6 +3,7 @@ import { Play, Pause, Volume2, VolumeX, Gamepad2 } from 'lucide-react'
 import { radioConfig } from './config/radioConfig.js'
 import LyricsPanel from './components/LyricsPanel.jsx'
 import { fixMojibake } from './utils/fixMojibake.js'
+import { fetchCover } from './utils/fetchCover.js'
 import { LOGO_GGXD } from './assets/logoGgxd.js'
 import LoadingScreen from './components/LoadingScreen.jsx'
 import ArtistSlideshow from './components/ArtistSlideshow.jsx'
@@ -44,23 +45,6 @@ function getSourceTitle(source) {
   ]
 
   return candidates.find(value => value && !isGeneric(value)) || ''
-}
-
-async function fetchTrackInfo(searchTerm) {
-  try {
-    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(searchTerm)}&media=music&limit=1`)
-    if (!res.ok) return null
-    const data = await res.json()
-    const item = data?.results?.[0]
-    if (!item) return null
-    return {
-      artist: fixMojibake(item.artistName || ''),
-      album: fixMojibake(item.collectionName || ''),
-      cover: item.artworkUrl100 ? item.artworkUrl100.replace('100x100bb', '600x600bb') : DEFAULT_COVER,
-    }
-  } catch {
-    return null
-  }
 }
 
 export default function App() {
@@ -254,7 +238,7 @@ export default function App() {
             setLyricsRefreshToken(value => value + 1)
           }
           if (finalRawTitle) {
-            const result = await fetchTrackInfo(finalRawTitle)
+            const result = await fetchCover(metadata.artist, metadata.title)
             if (!active || requestId !== metadataRequestIdRef.current || lastTitleRef.current !== metadataKey) return
             if (result) {
               const resolved = {
