@@ -887,6 +887,146 @@ function Tetris() {
   )
 }
 
+
+// ---------------- Cobrinha (setas do teclado) ----------------
+const SNAKE_SIZE = 18
+const snakeRandomFood = (snake) => {
+  for (;;) {
+    const food = { x: Math.floor(Math.random() * SNAKE_SIZE), y: Math.floor(Math.random() * SNAKE_SIZE) }
+    if (!snake.some(seg => seg.x === food.x && seg.y === food.y)) return food
+  }
+}
+
+function Snake() {
+  const stateRef = useRef(null)
+  const [, setRender] = useState(0)
+  const [running, setRunning] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [best, setBest] = useState(0)
+
+  const refresh = () => setRender(v => v + 1)
+
+  const newGame = () => {
+    const snake = [{ x: 9, y: 9 }, { x: 8, y: 9 }, { x: 7, y: 9 }]
+    stateRef.current = {
+      snake,
+      dir: { x: 1, y: 0 },
+      pendingDir: { x: 1, y: 0 },
+      food: snakeRandomFood(snake),
+      score: 0,
+      gameOver: false,
+    }
+    setPaused(false)
+    setRunning(true)
+    refresh()
+  }
+
+  const setDir = (x, y) => {
+    const g = stateRef.current
+    if (!g || !running || paused) return
+    if (g.dir.x === -x && g.dir.y === -y) return
+    if (g.dir.x === x && g.dir.y === y) return
+    g.pendingDir = { x, y }
+  }
+
+  const step = () => {
+    const g = stateRef.current
+    if (!g || g.gameOver) return
+    g.dir = g.pendingDir
+    const head = { x: g.snake[0].x + g.dir.x, y: g.snake[0].y + g.dir.y }
+    if (head.x < 0 || head.x >= SNAKE_SIZE || head.y < 0 || head.y >= SNAKE_SIZE) {
+      g.gameOver = true
+      setBest(b => Math.max(b, g.score))
+      setRunning(false)
+      refresh()
+      return
+    }
+    const eating = head.x === g.food.x && head.y === g.food.y
+    const body = eating ? g.snake : g.snake.slice(0, -1)
+    if (body.some(seg => seg.x === head.x && seg.y === head.y)) {
+      g.gameOver = true
+      setBest(b => Math.max(b, g.score))
+      setRunning(false)
+      refresh()
+      return
+    }
+    g.snake = [head, ...body]
+    if (eating) {
+      g.score += 10
+      g.food = snakeRandomFood(g.snake)
+    }
+    refresh()
+  }
+
+  const g = stateRef.current
+  const speed = Math.max(70, 170 - Math.floor((g?.score || 0) / 50) * 15)
+
+  useEffect(() => {
+    if (!running || paused) return undefined
+    const id = setInterval(step, speed)
+    return () => clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, paused, speed])
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!running || paused) return
+      const dirs = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
+      const d = dirs[e.key]
+      if (!d) return
+      e.preventDefault()
+      setDir(d[0], d[1])
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, paused])
+
+  const snakeSet = new Set((g?.snake || []).map(seg => `${seg.x},${seg.y}`))
+  const headKey = g?.snake?.[0] ? `${g.snake[0].x},${g.snake[0].y}` : ''
+  const foodKey = g ? `${g.food.x},${g.food.y}` : ''
+
+  return (
+    <div>
+      <p className="games-status">
+        {g?.gameOver ? 'Fim de jogo!' : running ? (paused ? 'Pausado' : 'Coma as comidas magenta!') : 'Aperte Jogar para comecar'}
+      </p>
+      <p className="games-score">Pontos: {g?.score || 0} · Recorde: {best}</p>
+      <div className="snake-layout">
+        <div className="snake-board">
+          {Array.from({ length: SNAKE_SIZE * SNAKE_SIZE }, (_, i) => {
+            const x = i % SNAKE_SIZE
+            const y = Math.floor(i / SNAKE_SIZE)
+            const key = `${x},${y}`
+            const isHead = key === headKey
+            const isBody = snakeSet.has(key)
+            const isFood = key === foodKey
+            return (
+              <div
+                key={key}
+                className="snake-cell"
+                style={isFood ? { background: '#ff2e88' } : isHead ? { background: '#ffd500' } : isBody ? { background: '#00e436' } : undefined}
+              />
+            )
+          })}
+        </div>
+        <div className="tetris-buttons">
+          {!running && <button className="games-btn" onClick={newGame}>{g ? 'Jogar de novo' : 'Jogar'}</button>}
+          {running && <button className="games-btn" onClick={() => setPaused(v => !v)}>{paused ? 'Continuar' : 'Pausar'}</button>}
+          {running && <button className="games-btn" onClick={newGame}>Recomecar</button>}
+        </div>
+      </div>
+      <div className="tetris-pad">
+        <button onClick={() => setDir(0, -1)} aria-label="Mover para cima">▲</button>
+        <button onClick={() => setDir(-1, 0)} aria-label="Mover para a esquerda">◀</button>
+        <button onClick={() => setDir(0, 1)} aria-label="Mover para baixo">▼</button>
+        <button onClick={() => setDir(1, 0)} aria-label="Mover para a direita">▶</button>
+      </div>
+      <p className="games-score">Setas: ◀ ▲ ▼ ▶ movem a cobrinha</p>
+    </div>
+  )
+}
+
 // ---------------- Sala ----------------
 export default function GamesRoom({ open, onClose }) {
   const [tab, setTab] = useState('velha')
@@ -904,6 +1044,7 @@ export default function GamesRoom({ open, onClose }) {
             {tab === 'dama' && <Checkers />}
             {tab === 'xadrez' && <Chess />}
             {tab === 'tetris' && <Tetris />}
+            {tab === 'snake' && <Snake />}
           </div>
           <aside className="games-list" aria-label="Lista de jogos">
             <h3>Jogos</h3>
@@ -921,6 +1062,10 @@ export default function GamesRoom({ open, onClose }) {
             </button>
             <button className={tab === 'tetris' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('tetris')}>
               <span className="games-list-name">Tetris</span>
+              <span className="games-list-tag">Setas do teclado</span>
+            </button>
+            <button className={tab === 'snake' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('snake')}>
+              <span className="games-list-name">Cobrinha</span>
               <span className="games-list-tag">Setas do teclado</span>
             </button>
           </aside>
