@@ -8,11 +8,16 @@ const LOADER_URL = 'https://cdn.emulatorjs.org/stable/data/loader.js'
 export default function EmulatorPlayer({ game, onClose }) {
   const containerRef = useRef(null)
   const [status, setStatus] = useState('loading')
+  // Guarda qual jogo ja esta com o loader a caminho. O modo dev do React
+  // (StrictMode) roda este efeito 2 vezes seguidas: sem o guarda, o loader
+  // executava duas vezes e as duas instancias brigavam pelo mesmo
+  // container, deixando a tela preta sem o botao Jogar.
+  const bootedGameRef = useRef(null)
+  const scriptRef = useRef(null)
 
   useEffect(() => {
     const container = containerRef.current
     if (!container) return undefined
-    let cancelled = false
 
     let numericId = 1
     for (const ch of game.id) numericId = ((numericId * 31 + ch.charCodeAt(0)) >>> 0) || 1
@@ -23,29 +28,35 @@ export default function EmulatorPlayer({ game, onClose }) {
     window.EJS_gameName = game.title
     window.EJS_gameID = numericId
     window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/'
-    // startOnLoaded precisa de um clique DEPOIS do carregamento; como o
-    // clique no menu acontece antes, o emulador travava na tela preta.
-    // Com false, o proprio player mostra o botao Jogar para comecar.
+    // O proprio player mostra o botao Jogar quando termina de carregar.
     window.EJS_startOnLoaded = false
-    window.EJS_ready = () => { if (!cancelled) setStatus('ready') }
-    window.EJS_onGameStart = () => { if (!cancelled) setStatus('ready') }
+    window.EJS_ready = () => setStatus('ready')
+    window.EJS_onGameStart = () => setStatus('ready')
 
-    try { window.EJS_emulator?.gameManager?.toggleMainLoop?.(false) } catch { /* sem emulador ativo */ }
-    delete window.EJS_emulator
-    container.innerHTML = ''
+    if (bootedGameRef.current !== game.id) {
+      // Derruba o emulador anterior (troca de jogo) antes de subir o novo.
+      try { window.EJS_emulator?.gameManager?.toggleMainLoop?.(false) } catch { /* sem emulador ativo */ }
+      delete window.EJS_emulator
+      container.innerHTML = ''
+      if (scriptRef.current) { scriptRef.current.remove(); scriptRef.current = null }
 
-    const script = document.createElement('script')
-    script.src = LOADER_URL
-    script.async = true
-    script.onerror = () => { if (!cancelled) setStatus('error') }
-    document.body.appendChild(script)
+      const script = document.createElement('script')
+      script.src = LOADER_URL
+      script.async = true
+      script.onerror = () => setStatus('error')
+      scriptRef.current = script
+      bootedGameRef.current = game.id
+      document.body.appendChild(script)
+    }
 
     return () => {
-      cancelled = true
       try { window.EJS_emulator?.gameManager?.toggleMainLoop?.(false) } catch { /* sem emulador ativo */ }
       delete window.EJS_emulator
       if (container) container.innerHTML = ''
-      script.remove()
+      // Nao remove o script nem zera bootedGameRef aqui: no StrictMode o
+      // segundo mount precisa saber que o loader ja esta a caminho.
+      // Quando o componente desmonta de verdade (sair do emulador), a
+      // instancia some junto e as refs nascem zeradas na proxima vez.
     }
   }, [game])
 
