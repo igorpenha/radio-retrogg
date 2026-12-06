@@ -23,7 +23,11 @@ export default function EmulatorPlayer({ game, onClose }) {
     window.EJS_gameName = game.title
     window.EJS_gameID = numericId
     window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/'
-    window.EJS_startOnLoaded = true
+    // startOnLoaded precisa de um clique DEPOIS do carregamento; como o
+    // clique no menu acontece antes, o emulador travava na tela preta.
+    // Com false, o proprio player mostra o botao Jogar para comecar.
+    window.EJS_startOnLoaded = false
+    window.EJS_ready = () => { if (!cancelled) setStatus('ready') }
     window.EJS_onGameStart = () => { if (!cancelled) setStatus('ready') }
 
     try { window.EJS_emulator?.gameManager?.toggleMainLoop?.(false) } catch { /* sem emulador ativo */ }
@@ -50,6 +54,7 @@ export default function EmulatorPlayer({ game, onClose }) {
       <p className="games-status">{game.title} — {game.systemLabel}</p>
       <div id={`emulator-${game.id}`} ref={containerRef} className="emulator-player" />
       {status === 'loading' && <p className="games-score">Carregando emulador...</p>}
+      {status === 'ready' && <p className="games-score">Emulador pronto — clique em Jogar dentro da tela para comecar.</p>}
       {status === 'error' && <p className="games-score">Nao foi possivel carregar o emulador. Verifique a internet e se a ROM esta em public/roms/{game.system}/</p>}
       <div className="tetris-buttons">
         <button className="games-btn" onClick={onClose}>Voltar aos jogos</button>

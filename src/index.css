@@ -1063,7 +1063,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   border: 3px solid #ffd500;
   box-shadow: 4px 4px 0 #000;
 }
-.emulator-player > div { width: 100% !important; height: 100% !important; }
+
 .games-list-tag { font-family: var(--font-mono); font-size: 0.85rem; color: rgba(255,255,255,0.75); }
 .games-board-dama { width: min(100%, 58vh); }
 .games-board-velha { grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(320px, 52vh); }
