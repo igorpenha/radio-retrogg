@@ -4,6 +4,7 @@ import { radioConfig } from './config/radioConfig.js'
 import LyricsPanel from './components/LyricsPanel.jsx'
 import { fixMojibake } from './utils/fixMojibake.js'
 import { LOGO_GGXD } from './assets/logoGgxd.js'
+import LoadingScreen from './components/LoadingScreen.jsx'
 import GamesRoom from './components/GamesRoom.jsx'
 
 const { STREAM_URL, STATUS_JSON_URL, POLLING_INTERVAL, DEFAULT_COVER } = radioConfig
@@ -72,6 +73,7 @@ export default function App() {
   const [status, setStatus] = useState('offline')
   const [lyricsRefreshToken, setLyricsRefreshToken] = useState(0)
   const [gamesOpen, setGamesOpen] = useState(false)
+  const [showLoading, setShowLoading] = useState(true)
   const canvasRef = useRef(null)
   const starCanvasRef = useRef(null)
   const audioRef = useRef(null)
@@ -461,6 +463,7 @@ export default function App() {
 
   return (
     <div className="app-shell min-h-screen flex flex-col overflow-hidden">
+      {showLoading && <LoadingScreen onDone={() => setShowLoading(false)} />}
       <div className="cyber-bg" aria-hidden="true">
         <div className="cyber-grid" />
         <div className="cyber-smoke" />
