@@ -1067,9 +1067,303 @@ function Snake({ onScore }) {
   )
 }
 
+
+// ---------------- Pong ----------------
+const PONG_W = 480
+const PONG_H = 300
+const PADDLE_W = 10
+const PADDLE_H = 64
+const PONG_BALL = 12
+const PONG_WIN = 5
+
+function Pong({ onScore }) {
+  const stateRef = useRef(null)
+  const [, setRender] = useState(0)
+  const [running, setRunning] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const keysRef = useRef({ up: false, down: false })
+  const fieldRef = useRef(null)
+
+  const refresh = () => setRender(v => v + 1)
+
+  const resetBall = (g, dir) => {
+    g.ball = { x: PONG_W / 2, y: PONG_H / 2, vx: 4 * dir, vy: (Math.random() * 2 - 1) * 3 }
+  }
+
+  const newGame = () => {
+    const g = { playerY: PONG_H / 2, aiY: PONG_H / 2, ball: null, scoreP: 0, scoreA: 0, winner: null }
+    resetBall(g, Math.random() < 0.5 ? -1 : 1)
+    stateRef.current = g
+    setPaused(false)
+    setRunning(true)
+    refresh()
+  }
+
+  const step = () => {
+    const g = stateRef.current
+    if (!g || g.winner) return
+    if (keysRef.current.up) g.playerY = Math.max(PADDLE_H / 2, g.playerY - 7)
+    if (keysRef.current.down) g.playerY = Math.min(PONG_H - PADDLE_H / 2, g.playerY + 7)
+    const aiSpeed = 4.2
+    if (g.aiY < g.ball.y - 6) g.aiY = Math.min(PONG_H - PADDLE_H / 2, g.aiY + aiSpeed)
+    else if (g.aiY > g.ball.y + 6) g.aiY = Math.max(PADDLE_H / 2, g.aiY - aiSpeed)
+    const b = g.ball
+    b.x += b.vx
+    b.y += b.vy
+    if (b.y <= PONG_BALL / 2) { b.y = PONG_BALL / 2; b.vy = Math.abs(b.vy) }
+    if (b.y >= PONG_H - PONG_BALL / 2) { b.y = PONG_H - PONG_BALL / 2; b.vy = -Math.abs(b.vy) }
+    if (b.vx < 0 && b.x - PONG_BALL / 2 <= PADDLE_W + 6 && b.x > 6 && Math.abs(b.y - g.playerY) <= PADDLE_H / 2 + PONG_BALL / 2) {
+      b.x = PADDLE_W + 6 + PONG_BALL / 2
+      const offset = (b.y - g.playerY) / (PADDLE_H / 2)
+      const speed = Math.min(9, Math.hypot(b.vx, b.vy) + 0.25)
+      const angle = offset * 0.9
+      b.vx = Math.cos(angle) * speed
+      b.vy = Math.sin(angle) * speed
+    }
+    if (b.vx > 0 && b.x + PONG_BALL / 2 >= PONG_W - PADDLE_W - 6 && b.x < PONG_W - 6 && Math.abs(b.y - g.aiY) <= PADDLE_H / 2 + PONG_BALL / 2) {
+      b.x = PONG_W - PADDLE_W - 6 - PONG_BALL / 2
+      const offset = (b.y - g.aiY) / (PADDLE_H / 2)
+      const speed = Math.min(9, Math.hypot(b.vx, b.vy) + 0.25)
+      const angle = offset * 0.9
+      b.vx = -Math.cos(angle) * speed
+      b.vy = Math.sin(angle) * speed
+    }
+    if (b.x < -20) {
+      g.scoreA += 1
+      if (g.scoreA >= PONG_WIN) g.winner = 'O'
+      else resetBall(g, Math.random() < 0.5 ? -1 : 1)
+    }
+    if (b.x > PONG_W + 20) {
+      g.scoreP += 1
+      if (g.scoreP >= PONG_WIN) { g.winner = 'X'; onScore?.('pong', 100) }
+      else resetBall(g, Math.random() < 0.5 ? -1 : 1)
+    }
+    if (g.winner) setRunning(false)
+    refresh()
+  }
+
+  useEffect(() => {
+    if (!running || paused) return undefined
+    const id = setInterval(step, 16)
+    return () => clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, paused])
+
+  useEffect(() => {
+    const down = (e) => {
+      if (!running || paused) return
+      if (e.key === 'ArrowUp') { e.preventDefault(); keysRef.current.up = true }
+      if (e.key === 'ArrowDown') { e.preventDefault(); keysRef.current.down = true }
+    }
+    const up = (e) => {
+      if (e.key === 'ArrowUp') keysRef.current.up = false
+      if (e.key === 'ArrowDown') keysRef.current.down = false
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, paused])
+
+  const g = stateRef.current
+
+  const onMouseMove = (e) => {
+    const el = fieldRef.current
+    if (!el || !running || paused || !g) return
+    const rect = el.getBoundingClientRect()
+    const y = ((e.clientY - rect.top) / rect.height) * PONG_H
+    g.playerY = Math.max(PADDLE_H / 2, Math.min(PONG_H - PADDLE_H / 2, y))
+    refresh()
+  }
+
+  return (
+    <div>
+      <p className="games-status">
+        {g?.winner ? (g.winner === 'X' ? 'Voce venceu!' : 'A maquina venceu!') : running ? (paused ? 'Pausado' : 'Primeiro a 5 pontos vence!') : 'Aperte Jogar para comecar'}
+      </p>
+      <p className="games-score">Voce {g?.scoreP || 0} x {g?.scoreA || 0} Maquina</p>
+      <div
+        className="pong-field"
+        ref={fieldRef}
+        onMouseMove={onMouseMove}
+      >
+        <div className="pong-midline" />
+        {g && (
+          <>
+            <div className="pong-paddle pong-paddle-player" style={{ top: `${g.playerY - PADDLE_H / 2}px` }} />
+            <div className="pong-paddle pong-paddle-ai" style={{ top: `${g.aiY - PADDLE_H / 2}px` }} />
+            <div className="pong-ball" style={{ left: `${g.ball.x - PONG_BALL / 2}px`, top: `${g.ball.y - PONG_BALL / 2}px` }} />
+          </>
+        )}
+      </div>
+      <div className="tetris-buttons">
+        {!running && <button className="games-btn" onClick={newGame}>{g ? 'Jogar de novo' : 'Jogar'}</button>}
+        {running && <button className="games-btn" onClick={() => setPaused(v => !v)}>{paused ? 'Continuar' : 'Pausar'}</button>}
+        {running && <button className="games-btn" onClick={newGame}>Recomecar</button>}
+      </div>
+      <div className="tetris-pad">
+        <button
+          onPointerDown={() => { keysRef.current.up = true }}
+          onPointerUp={() => { keysRef.current.up = false }}
+          onPointerLeave={() => { keysRef.current.up = false }}
+          aria-label="Mover para cima"
+        >▲</button>
+        <button
+          onPointerDown={() => { keysRef.current.down = true }}
+          onPointerUp={() => { keysRef.current.down = false }}
+          onPointerLeave={() => { keysRef.current.down = false }}
+          aria-label="Mover para baixo"
+        >▼</button>
+      </div>
+      <p className="games-score">Setas ▲ ▼ ou o mouse movem a sua raquete</p>
+    </div>
+  )
+}
+
+// ---------------- Campo Minado ----------------
+const MINES_ROWS = 9
+const MINES_COLS = 9
+const MINES_COUNT = 10
+const MINES_TOTAL = MINES_ROWS * MINES_COLS
+
+function minesNeighbors(i) {
+  const r = Math.floor(i / MINES_COLS)
+  const c = i % MINES_COLS
+  const out = []
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue
+      const nr = r + dr
+      const nc = c + dc
+      if (nr >= 0 && nr < MINES_ROWS && nc >= 0 && nc < MINES_COLS) out.push(nr * MINES_COLS + nc)
+    }
+  }
+  return out
+}
+
+function newMinesBoard(safeIndex) {
+  const cells = Array.from({ length: MINES_TOTAL }, () => ({ mine: false, revealed: false, flagged: false, count: 0 }))
+  const forbidden = new Set([safeIndex, ...minesNeighbors(safeIndex)])
+  let placed = 0
+  while (placed < MINES_COUNT) {
+    const i = Math.floor(Math.random() * MINES_TOTAL)
+    if (cells[i].mine || forbidden.has(i)) continue
+    cells[i].mine = true
+    placed++
+  }
+  cells.forEach((cell, i) => {
+    if (!cell.mine) cell.count = minesNeighbors(i).filter(n => cells[n].mine).length
+  })
+  return cells
+}
+
+const MINES_NUMBER_COLORS = ['', '#00e5ff', '#00e436', '#ff2e88', '#ffd500', '#ff6b00', '#7b2ff7', '#fff', '#999']
+
+function Minesweeper({ onScore }) {
+  const [cells, setCells] = useState(() => Array.from({ length: MINES_TOTAL }, () => ({ mine: false, revealed: false, flagged: false, count: 0 })))
+  const [status, setStatus] = useState('idle')
+  const [flagMode, setFlagMode] = useState(false)
+  const [seconds, setSeconds] = useState(0)
+
+  useEffect(() => {
+    if (status !== 'playing') return undefined
+    const id = setInterval(() => setSeconds(s => s + 1), 1000)
+    return () => clearInterval(id)
+  }, [status])
+
+  const flagsUsed = cells.filter(c => c.flagged).length
+
+  const reset = () => {
+    setCells(Array.from({ length: MINES_TOTAL }, () => ({ mine: false, revealed: false, flagged: false, count: 0 })))
+    setStatus('idle')
+    setSeconds(0)
+    setFlagMode(false)
+  }
+
+  const reveal = (i) => {
+    if (status === 'won' || status === 'lost') return
+    let board = cells
+    if (status === 'idle') {
+      board = newMinesBoard(i)
+      setStatus('playing')
+    }
+    const cell = board[i]
+    if (cell.revealed || cell.flagged) return
+    if (cell.mine) {
+      setCells(board.map(c => (c.mine ? { ...c, revealed: true } : c)))
+      setStatus('lost')
+      return
+    }
+    const next = board.map(c => ({ ...c }))
+    const stack = [i]
+    while (stack.length) {
+      const j = stack.pop()
+      if (next[j].revealed || next[j].flagged) continue
+      next[j].revealed = true
+      if (next[j].count === 0) {
+        for (const n of minesNeighbors(j)) {
+          if (!next[n].revealed && !next[n].mine) stack.push(n)
+        }
+      }
+    }
+    setCells(next)
+    if (next.filter(c => c.revealed).length === MINES_TOTAL - MINES_COUNT) {
+      setStatus('won')
+      onScore?.('campo', 100)
+    }
+  }
+
+  const toggleFlag = (i) => {
+    if (status === 'won' || status === 'lost') return
+    const cell = cells[i]
+    if (cell.revealed) return
+    setCells(cells.map((c, j) => (j === i ? { ...c, flagged: !c.flagged } : c)))
+  }
+
+  const clickCell = (i) => {
+    if (flagMode) toggleFlag(i)
+    else reveal(i)
+  }
+
+  return (
+    <div>
+      <p className="games-status">
+        {status === 'won' ? 'Voce venceu! Campo limpo!' : status === 'lost' ? 'Boom! Voce acertou uma mina!' : status === 'idle' ? 'Clique numa casa para comecar' : 'Encontre as 10 minas sem explodir!'}
+      </p>
+      <p className="games-score">Minas: {MINES_COUNT - flagsUsed} · Tempo: {seconds}s</p>
+      <div className="mines-board">
+        {cells.map((cell, i) => (
+          <button
+            key={i}
+            className={`mines-cell${cell.revealed ? ' revealed' : ''}${cell.flagged ? ' flagged' : ''}${cell.revealed && cell.mine ? ' mine' : ''}`}
+            onClick={() => clickCell(i)}
+            onContextMenu={e => { e.preventDefault(); toggleFlag(i) }}
+            aria-label={`Casa ${i + 1}`}
+          >
+            {cell.revealed
+              ? cell.mine
+                ? '💣'
+                : cell.count > 0
+                  ? <span style={{ color: MINES_NUMBER_COLORS[cell.count] }}>{cell.count}</span>
+                  : ''
+              : cell.flagged
+                ? '⚑'
+                : ''}
+          </button>
+        ))}
+      </div>
+      <div className="tetris-buttons">
+        <button className="games-btn" onClick={() => setFlagMode(v => !v)}>{flagMode ? 'Modo: bandeira ⚑' : 'Modo: revelar'}</button>
+        <button className="games-btn" onClick={reset}>Novo jogo</button>
+      </div>
+      <p className="games-score">Clique revela · Botao direito marca bandeira</p>
+    </div>
+  )
+}
+
 // ---------------- Sala ----------------
-const GAME_NAMES = { velha: 'Velha', dama: 'Dama', xadrez: 'Xadrez', tetris: 'Tetris', snake: 'Cobrinha' }
-const GAME_ORDER = ['velha', 'dama', 'xadrez', 'tetris', 'snake']
+const GAME_NAMES = { velha: 'Velha', dama: 'Dama', xadrez: 'Xadrez', tetris: 'Tetris', snake: 'Cobrinha', pong: 'Pong', campo: 'Campo Minado' }
+const GAME_ORDER = ['velha', 'dama', 'xadrez', 'tetris', 'snake', 'pong', 'campo']
 
 function loadScores() {
   try {
@@ -1138,6 +1432,8 @@ export default function GamesRoom({ open, onClose }) {
             {tab === 'xadrez' && <Chess onScore={reportScore} />}
             {tab === 'tetris' && <Tetris onScore={reportScore} />}
             {tab === 'snake' && <Snake onScore={reportScore} />}
+            {tab === 'pong' && <Pong onScore={reportScore} />}
+            {tab === 'campo' && <Minesweeper onScore={reportScore} />}
           </div>
           <aside className="games-list" aria-label="Lista de jogos">
             <h3>Jogos</h3>
@@ -1160,6 +1456,14 @@ export default function GamesRoom({ open, onClose }) {
             <button className={tab === 'snake' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('snake')}>
               <span className="games-list-name">Cobrinha</span>
               <span className="games-list-tag">Setas do teclado</span>
+            </button>
+            <button className={tab === 'pong' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('pong')}>
+              <span className="games-list-name">Pong</span>
+              <span className="games-list-tag">Contra a maquina</span>
+            </button>
+            <button className={tab === 'campo' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('campo')}>
+              <span className="games-list-name">Campo Minado</span>
+              <span className="games-list-tag">9x9, 10 minas</span>
             </button>
           </aside>
         </div>

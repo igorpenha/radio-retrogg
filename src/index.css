@@ -1185,3 +1185,68 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   animation: velha-strike-in 0.35s steps(6);
 }
 @keyframes velha-strike-in { from { scale: 0; } to { scale: 1; } }
+
+/* Pong */
+.pong-field {
+  position: relative;
+  width: min(520px, 100%);
+  height: 300px;
+  background: #14082b;
+  border: 3px solid #ffd500;
+  box-shadow: 4px 4px 0 #000;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.pong-midline {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 3px dashed rgba(255, 213, 0, 0.5);
+}
+.pong-paddle {
+  position: absolute;
+  width: 10px;
+  height: 64px;
+  border: 2px solid #000;
+  box-shadow: 3px 3px 0 #000;
+}
+.pong-paddle-player { left: 6px; background: #00e436; }
+.pong-paddle-ai { right: 6px; background: #ff2e88; }
+.pong-ball {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #ffd500;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
+}
+
+/* Campo Minado */
+.mines-board {
+  display: grid;
+  grid-template-columns: repeat(9, 34px);
+  gap: 2px;
+  justify-content: center;
+  margin: 0 auto;
+}
+.mines-cell {
+  width: 34px;
+  height: 34px;
+  background: #2a1650;
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.mines-cell.revealed { background: #14082b; box-shadow: none; cursor: default; }
+.mines-cell.flagged { color: #ffd500; }
+.mines-cell.mine { background: #ff2e88; }
