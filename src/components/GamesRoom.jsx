@@ -1375,16 +1375,17 @@ function DominoPips({ value }) {
   )
 }
 
-function DominoTile({ left, right, onClick, selected, disabled, staticTile }) {
+function DominoTile({ left, right, onClick, selected, disabled, staticTile, horizontal }) {
   const inner = (
     <>
       <span className="domino-half"><DominoPips value={left} /></span>
       <span className="domino-half"><DominoPips value={right} /></span>
     </>
   )
-  if (staticTile) return <span className="domino-tile">{inner}</span>
+  const cls = `domino-tile${selected ? ' selected' : ''}${horizontal ? ' horizontal' : ''}`
+  if (staticTile) return <span className={cls}>{inner}</span>
   return (
-    <button className={`domino-tile${selected ? ' selected' : ''}`} onClick={onClick} disabled={disabled}>
+    <button className={cls} onClick={onClick} disabled={disabled}>
       {inner}
     </button>
   )
@@ -1411,6 +1412,7 @@ function Domino({ onScore }) {
   const stateRef = useRef(null)
   const [, setRender] = useState(0)
   const [selected, setSelected] = useState(null)
+  const [drawOpen, setDrawOpen] = useState(false)
   const refresh = () => setRender(v => v + 1)
 
   const deal = () => {
@@ -1422,13 +1424,15 @@ function Domino({ onScore }) {
       deck[i] = deck[j]
       deck[j] = tmp
     }
-    const humanHand = deck.slice(0, 14)
-    const machineHand = deck.slice(14, 28)
+    const humanHand = deck.slice(0, 7)
+    const machineHand = deck.slice(7, 14)
+    const boneyard = deck.slice(14, 28)
     const bestDouble = hand => hand.reduce((m, t) => (t.a === t.b ? Math.max(m, t.a) : m), -1)
     const starter = bestDouble(humanHand) >= bestDouble(machineHand) ? 'human' : 'machine'
     stateRef.current = {
       humanHand,
       machineHand,
+      boneyard,
       chain: [],
       turn: starter,
       passes: 0,
@@ -1436,6 +1440,21 @@ function Domino({ onScore }) {
       message: starter === 'human' ? 'Voce comeca! Jogue uma peca.' : 'A maquina comeca!',
     }
     setSelected(null)
+    setDrawOpen(false)
+    refresh()
+  }
+
+  // Pegar uma peca do monte (virada para baixo) na janelinha.
+  const drawTile = (idx) => {
+    const gg = stateRef.current
+    if (!gg || gg.turn !== 'human' || gg.winner) return
+    const tile = gg.boneyard[idx]
+    if (!tile) return
+    gg.boneyard = gg.boneyard.filter((_, i) => i !== idx)
+    gg.humanHand = [...gg.humanHand, tile]
+    const drawnPlayable = playableSides(gg, tile).length > 0
+    gg.message = drawnPlayable ? 'Voce pegou uma peca que serve! Jogue ela.' : 'Voce pegou uma peca do monte.'
+    if (drawnPlayable || gg.boneyard.length === 0) setDrawOpen(false)
     refresh()
   }
 
@@ -1513,6 +1532,23 @@ function Domino({ onScore }) {
 
   const g = stateRef.current
 
+  // Sem peca para jogar: abre a janelinha do monte sozinha; se o monte
+  // acabou, passa a vez automaticamente.
+  useEffect(() => {
+    const gg = stateRef.current
+    if (!gg || gg.turn !== 'human' || gg.winner) return undefined
+    if (!gg.chain.length) return undefined
+    const hasMove = gg.humanHand.some(t => playableSides(gg, t).length > 0)
+    if (hasMove) return undefined
+    if (gg.boneyard.length > 0) {
+      setDrawOpen(true)
+      return undefined
+    }
+    const t = setTimeout(() => pass('human'), 800)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g?.turn, g?.humanHand.length, g?.chain.length, g?.boneyard.length, g?.winner])
+
   useEffect(() => {
     if (!g || g.turn !== 'machine' || g.winner) return undefined
     const t = setTimeout(() => {
@@ -1524,7 +1560,15 @@ function Domino({ onScore }) {
         return
       }
       const e = ends(gg)
-      const move = dominoMachineMove(gg.machineHand, e.left, e.right)
+      let move = dominoMachineMove(gg.machineHand, e.left, e.right)
+      let safety = 0
+      while (!move && gg.boneyard.length && safety < 20) {
+        safety++
+        const idx = Math.floor(Math.random() * gg.boneyard.length)
+        gg.machineHand = [...gg.machineHand, gg.boneyard[idx]]
+        gg.boneyard = gg.boneyard.filter((_, i) => i !== idx)
+        move = dominoMachineMove(gg.machineHand, e.left, e.right)
+      }
       if (!move) pass('machine')
       else place(gg.machineHand[move.i], move.side, 'machine')
     }, 700)
@@ -1548,10 +1592,10 @@ function Domino({ onScore }) {
   const selectedSides = selectedTile && g ? playableSides(g, selectedTile) : []
 
   return (
-    <div>
+    <div className="domino-table-full">
       <p className="games-status">{g?.message || 'Embaralhando...'}</p>
       <p className="games-score">
-        Voce: {g?.humanHand.length || 0} pecas · Maquina: {g?.machineHand.length || 0} pecas
+        Voce: {g?.humanHand.length || 0} pecas · Maquina: {g?.machineHand.length || 0} pecas · Monte: {g?.boneyard.length || 0}
         {g?.chain.length ? ` · Pontas: ${g.chain[0].left} | ${g.chain[g.chain.length - 1].right}` : ''}
       </p>
       <p className="domino-area-label">Maquina — pecas viradas para baixo</p>
@@ -1560,18 +1604,14 @@ function Domino({ onScore }) {
           <span key={i} className="domino-back" />
         ))}
       </div>
-      <div className="domino-table">
-        <span className="domino-table-label">Mesa de domino</span>
-        <div className="domino-chain">
-          {!g?.chain.length && <span className="domino-chain-empty">Mesa vazia, jogue a primeira peca</span>}
-          {(g?.chain || []).map((t, i) => (
-            <DominoTile key={i} left={t.left} right={t.right} staticTile />
-          ))}
-        </div>
+      <div className="domino-chain">
+        {!g?.chain.length && <span className="domino-chain-empty">Mesa vazia, jogue a primeira peca</span>}
+        {(g?.chain || []).map((t, i) => (
+          <DominoTile key={i} left={t.left} right={t.right} staticTile horizontal={t.left !== t.right} />
+        ))}
       </div>
-      <div className="domino-tray">
-        <span className="domino-tray-label">Suas pecas — so voce ve</span>
-        <div className="domino-hand">
+      <p className="domino-area-label">Suas pecas — so voce ve</p>
+      <div className="domino-hand">
         {(g?.humanHand || []).map((t, i) => {
           const sides = g ? playableSides(g, t) : []
           const playable = g?.turn === 'human' && !g.winner && sides.length > 0
@@ -1587,7 +1627,6 @@ function Domino({ onScore }) {
           )
         })}
       </div>
-      </div>
       {selectedTile && (
         <div className="tetris-buttons">
           <button className="games-btn" disabled={!selectedSides.includes('left')} onClick={() => place(selectedTile, 'left', 'human')}>◀ Esquerda</button>
@@ -1596,12 +1635,23 @@ function Domino({ onScore }) {
         </div>
       )}
       <div className="tetris-buttons">
-        {g?.turn === 'human' && !g.winner && g.chain.length > 0 && !humanMoves && (
-          <button className="games-btn" onClick={() => pass('human')}>Passar a vez</button>
-        )}
         <button className="games-btn" onClick={deal}>Embaralhar</button>
       </div>
-      <p className="games-score">Clique numa peca verde para jogar · 14 pecas para cada lado</p>
+      <p className="games-score">Clique numa peca para jogar · 7 pecas para cada lado + 14 no monte</p>
+      {drawOpen && g && (
+        <div className="games-score-prompt" role="dialog" aria-label="Pegar peca do monte">
+          <div className="games-score-prompt-box">
+            <h3>Sem peca para jogar!</h3>
+            <p>Pegue uma peca do monte (virada para baixo):</p>
+            <div className="domino-boneyard">
+              {g.boneyard.map((_, i) => (
+                <button key={i} className="domino-back domino-back-pick" onClick={() => drawTile(i)} aria-label={`Pegar peca ${i + 1}`} />
+              ))}
+            </div>
+            <p>Restam {g.boneyard.length} pecas no monte</p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -1713,7 +1763,7 @@ export default function GamesRoom({ open, onClose }) {
             </button>
             <button className={tab === 'domino' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('domino')}>
               <span className="games-list-name">Dominó</span>
-              <span className="games-list-tag">Contra a maquina · 14 pecas</span>
+              <span className="games-list-tag">Contra a maquina · 7 pecas + monte</span>
             </button>
           </aside>
         </div>
