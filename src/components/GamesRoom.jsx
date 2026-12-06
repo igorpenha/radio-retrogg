@@ -1554,18 +1554,24 @@ function Domino({ onScore }) {
         Voce: {g?.humanHand.length || 0} pecas · Maquina: {g?.machineHand.length || 0} pecas
         {g?.chain.length ? ` · Pontas: ${g.chain[0].left} | ${g.chain[g.chain.length - 1].right}` : ''}
       </p>
+      <p className="domino-area-label">Maquina — pecas viradas para baixo</p>
       <div className="domino-machine-hand" aria-label="Pecas da maquina">
         {(g?.machineHand || []).map((_, i) => (
           <span key={i} className="domino-back" />
         ))}
       </div>
-      <div className="domino-chain">
-        {!g?.chain.length && <span className="domino-chain-empty">Mesa vazia, jogue a primeira peca</span>}
-        {(g?.chain || []).map((t, i) => (
-          <DominoTile key={i} left={t.left} right={t.right} staticTile />
-        ))}
+      <div className="domino-table">
+        <span className="domino-table-label">Mesa de domino</span>
+        <div className="domino-chain">
+          {!g?.chain.length && <span className="domino-chain-empty">Mesa vazia, jogue a primeira peca</span>}
+          {(g?.chain || []).map((t, i) => (
+            <DominoTile key={i} left={t.left} right={t.right} staticTile />
+          ))}
+        </div>
       </div>
-      <div className="domino-hand">
+      <div className="domino-tray">
+        <span className="domino-tray-label">Suas pecas — so voce ve</span>
+        <div className="domino-hand">
         {(g?.humanHand || []).map((t, i) => {
           const sides = g ? playableSides(g, t) : []
           const playable = g?.turn === 'human' && !g.winner && sides.length > 0
@@ -1580,6 +1586,7 @@ function Domino({ onScore }) {
             />
           )
         })}
+      </div>
       </div>
       {selectedTile && (
         <div className="tetris-buttons">
