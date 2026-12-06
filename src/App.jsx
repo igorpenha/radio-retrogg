@@ -5,6 +5,8 @@ import LyricsPanel from './components/LyricsPanel.jsx'
 import { fixMojibake } from './utils/fixMojibake.js'
 import { LOGO_GGXD } from './assets/logoGgxd.js'
 import LoadingScreen from './components/LoadingScreen.jsx'
+import ArtistSlideshow from './components/ArtistSlideshow.jsx'
+import { useArtistPhotos } from './hooks/useArtistPhotos.js'
 import GamesRoom from './components/GamesRoom.jsx'
 
 const { STREAM_URL, STATUS_JSON_URL, POLLING_INTERVAL, DEFAULT_COVER } = radioConfig
@@ -74,6 +76,7 @@ export default function App() {
   const [lyricsRefreshToken, setLyricsRefreshToken] = useState(0)
   const [gamesOpen, setGamesOpen] = useState(false)
   const [showLoading, setShowLoading] = useState(true)
+  const artistPhotos = useArtistPhotos(track.artist)
   const canvasRef = useRef(null)
   const starCanvasRef = useRef(null)
   const audioRef = useRef(null)
@@ -497,6 +500,7 @@ export default function App() {
 
       <main className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4 md:gap-5 p-4 md:p-5 overflow-hidden">
         <section className="cyber-card p-6 flex flex-col items-center justify-between">
+          <ArtistSlideshow photos={artistPhotos} />
           <div className="cyber-cover-frame">
             <img
               src={cover || LOGO_GGXD}
