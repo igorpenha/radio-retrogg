@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { X, Gamepad2 } from 'lucide-react'
+import EmulatorPlayer from './EmulatorPlayer.jsx'
+import { EMULATOR_GAMES } from '../config/emulatorGames.js'
 
 // ---------------- Jogo da Velha ----------------
 const LINES = [
@@ -1670,6 +1672,12 @@ function loadScores() {
 
 export default function GamesRoom({ open, onClose }) {
   const [tab, setTab] = useState('velha')
+  const [emulatorGame, setEmulatorGame] = useState(null)
+
+  const pickGame = (t) => {
+    setTab(t)
+    setEmulatorGame(null)
+  }
   const [scores, setScores] = useState(loadScores)
   const [pendingScore, setPendingScore] = useState(null)
   const [playerName, setPlayerName] = useState(() => {
@@ -1722,49 +1730,65 @@ export default function GamesRoom({ open, onClose }) {
             })}
           </aside>
           <div className="games-body">
-            {tab === 'velha' && <TicTacToe onScore={reportScore} />}
-            {tab === 'dama' && <Checkers onScore={reportScore} />}
-            {tab === 'xadrez' && <Chess onScore={reportScore} />}
-            {tab === 'tetris' && <Tetris onScore={reportScore} />}
-            {tab === 'snake' && <Snake onScore={reportScore} />}
-            {tab === 'pong' && <Pong onScore={reportScore} />}
-            {tab === 'campo' && <Minesweeper onScore={reportScore} />}
-            {tab === 'domino' && <Domino onScore={reportScore} />}
+            {emulatorGame ? (
+              <EmulatorPlayer game={emulatorGame} onClose={() => setEmulatorGame(null)} />
+            ) : (
+              <>
+                {tab === 'velha' && <TicTacToe onScore={reportScore} />}
+                {tab === 'dama' && <Checkers onScore={reportScore} />}
+                {tab === 'xadrez' && <Chess onScore={reportScore} />}
+                {tab === 'tetris' && <Tetris onScore={reportScore} />}
+                {tab === 'snake' && <Snake onScore={reportScore} />}
+                {tab === 'pong' && <Pong onScore={reportScore} />}
+                {tab === 'campo' && <Minesweeper onScore={reportScore} />}
+                {tab === 'domino' && <Domino onScore={reportScore} />}
+              </>
+            )}
           </div>
           <aside className="games-list" aria-label="Lista de jogos">
             <h3>Jogos</h3>
-            <button className={tab === 'velha' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('velha')}>
+            <button className={tab === 'velha' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('velha')}>
               <span className="games-list-name">Jogo da Velha</span>
               <span className="games-list-tag">Contra a maquina</span>
             </button>
-            <button className={tab === 'dama' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('dama')}>
+            <button className={tab === 'dama' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('dama')}>
               <span className="games-list-name">Jogo da Dama</span>
               <span className="games-list-tag">Contra a maquina</span>
             </button>
-            <button className={tab === 'xadrez' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('xadrez')}>
+            <button className={tab === 'xadrez' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('xadrez')}>
               <span className="games-list-name">Xadrez</span>
               <span className="games-list-tag">Contra a maquina</span>
             </button>
-            <button className={tab === 'tetris' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('tetris')}>
+            <button className={tab === 'tetris' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('tetris')}>
               <span className="games-list-name">Tetris</span>
               <span className="games-list-tag">Setas do teclado</span>
             </button>
-            <button className={tab === 'snake' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('snake')}>
+            <button className={tab === 'snake' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('snake')}>
               <span className="games-list-name">Cobrinha</span>
               <span className="games-list-tag">Setas do teclado</span>
             </button>
-            <button className={tab === 'pong' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('pong')}>
+            <button className={tab === 'pong' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('pong')}>
               <span className="games-list-name">Pong</span>
               <span className="games-list-tag">Contra a maquina</span>
             </button>
-            <button className={tab === 'campo' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('campo')}>
+            <button className={tab === 'campo' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('campo')}>
               <span className="games-list-name">Campo Minado</span>
               <span className="games-list-tag">9x9, 10 minas</span>
             </button>
-            <button className={tab === 'domino' ? 'games-list-item active' : 'games-list-item'} onClick={() => setTab('domino')}>
+            <button className={tab === 'domino' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('domino')}>
               <span className="games-list-name">Dominó</span>
               <span className="games-list-tag">Contra a maquina · 7 pecas + monte</span>
             </button>
+          </aside>
+          <aside className="games-emulators" aria-label="Emuladores">
+            <h3>Emuladores</h3>
+            {EMULATOR_GAMES.map(g => (
+              <button key={g.id} className={emulatorGame?.id === g.id ? 'games-list-item active' : 'games-list-item'} onClick={() => setEmulatorGame(g)}>
+                <span className="games-list-name">{g.title}</span>
+                <span className="games-list-tag">{g.systemLabel} · Joystick / teclado</span>
+              </button>
+            ))}
+            <p className="games-emulators-note">ROMs em public/roms/ no PC. Conecte o joystick e aperte qualquer botao para usar.</p>
           </aside>
         </div>
         {pendingScore && (

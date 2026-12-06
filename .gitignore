@@ -29,3 +29,6 @@ dist-ssr
 android/.gradle/
 android/local.properties
 release/
+
+# ROMs dos emuladores (binarios, ficam so no PC)
+public/roms/
