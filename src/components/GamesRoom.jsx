@@ -15,7 +15,7 @@ function velhaWinner(board) {
   return null
 }
 
-function TicTacToe() {
+function TicTacToe({ onScore }) {
   const [board, setBoard] = useState(Array(9).fill(null))
   const [xIsNext, setXIsNext] = useState(true)
   const [score, setScore] = useState({ X: 0, O: 0, E: 0 })
@@ -77,6 +77,7 @@ function TicTacToe() {
   useEffect(() => {
     if (winner) setScore(s => ({ ...s, [winner]: s[winner] + 1 }))
     else if (draw) setScore(s => ({ ...s, E: s.E + 1 }))
+    if (winner === 'X') onScore?.('velha', 100)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [winner, draw])
 
@@ -160,7 +161,7 @@ function pieceMoves(board, r, c) {
   return { moves, captures }
 }
 
-function Checkers() {
+function Checkers({ onScore }) {
   const [board, setBoard] = useState(initialBoard)
   const [turn, setTurn] = useState(1)
   const [selected, setSelected] = useState(null)
@@ -356,6 +357,11 @@ function Checkers() {
     }, 650)
     return () => clearTimeout(t)
   }, [turn, winner])
+
+  useEffect(() => {
+    if (winner === 1) onScore?.('dama', 100)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [winner])
 
   return (
     <div>
@@ -566,7 +572,7 @@ function chessMinimax(board, depth, alpha, beta, color) {
   return best
 }
 
-function Chess() {
+function Chess({ onScore }) {
   const [board, setBoard] = useState(chessInitialBoard)
   const [turn, setTurn] = useState('w')
   const [selected, setSelected] = useState(null)
@@ -589,6 +595,11 @@ function Chess() {
     for (const color of ['w', 'b']) for (const t of Object.keys(start)) count[color] = count[color] + (start[t] - have[color][t])
     return count
   }, [board])
+
+  useEffect(() => {
+    if (result === 'Xeque-mate! Voce venceu.') onScore?.('xadrez', 100)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result])
 
   const finishTurn = (next, nextTurn) => {
     setBoard(next)
@@ -715,7 +726,7 @@ const tetrisCollides = (board, cells, px, py) => {
 }
 const tetrisRotate = (cells) => cells[0].map((_, c) => cells.map(row => row[c]).reverse())
 
-function Tetris() {
+function Tetris({ onScore }) {
   const stateRef = useRef(null)
   const softDropRef = useRef(false)
   const [, setRender] = useState(0)
@@ -766,6 +777,7 @@ function Tetris() {
     if (tetrisCollides(g.board, g.piece.cells, g.piece.x, g.piece.y)) {
       g.gameOver = true
       setRunning(false)
+      if (g.score >= 100) onScore?.('tetris', g.score)
     }
   }
 
@@ -897,7 +909,7 @@ const snakeRandomFood = (snake) => {
   }
 }
 
-function Snake() {
+function Snake({ onScore }) {
   const stateRef = useRef(null)
   const [, setRender] = useState(0)
   const [running, setRunning] = useState(false)
@@ -929,25 +941,27 @@ function Snake() {
     g.pendingDir = { x, y }
   }
 
+  const endGame = (g) => {
+    g.gameOver = true
+    setBest(b => Math.max(b, g.score))
+    setRunning(false)
+    if (g.score >= 50) onScore?.('snake', g.score)
+    refresh()
+  }
+
   const step = () => {
     const g = stateRef.current
     if (!g || g.gameOver) return
     g.dir = g.pendingDir
     const head = { x: g.snake[0].x + g.dir.x, y: g.snake[0].y + g.dir.y }
     if (head.x < 0 || head.x >= SNAKE_SIZE || head.y < 0 || head.y >= SNAKE_SIZE) {
-      g.gameOver = true
-      setBest(b => Math.max(b, g.score))
-      setRunning(false)
-      refresh()
+      endGame(g)
       return
     }
     const eating = head.x === g.food.x && head.y === g.food.y
     const body = eating ? g.snake : g.snake.slice(0, -1)
     if (body.some(seg => seg.x === head.x && seg.y === head.y)) {
-      g.gameOver = true
-      setBest(b => Math.max(b, g.score))
-      setRunning(false)
-      refresh()
+      endGame(g)
       return
     }
     g.snake = [head, ...body]
@@ -1028,8 +1042,42 @@ function Snake() {
 }
 
 // ---------------- Sala ----------------
+const GAME_NAMES = { velha: 'Velha', dama: 'Dama', xadrez: 'Xadrez', tetris: 'Tetris', snake: 'Cobrinha' }
+const GAME_ORDER = ['velha', 'dama', 'xadrez', 'tetris', 'snake']
+
+function loadScores() {
+  try {
+    const raw = localStorage.getItem('radioggxd_scores')
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch { return [] }
+}
+
 export default function GamesRoom({ open, onClose }) {
   const [tab, setTab] = useState('velha')
+  const [scores, setScores] = useState(loadScores)
+  const [pendingScore, setPendingScore] = useState(null)
+  const [playerName, setPlayerName] = useState(() => {
+    try { return localStorage.getItem('radioggxd_player') || '' } catch { return '' }
+  })
+
+  const reportScore = (game, points) => {
+    setPendingScore(prev => prev || { game, points })
+  }
+
+  const saveScore = () => {
+    if (!pendingScore) return
+    const name = playerName.trim() || 'Jogador'
+    const entry = { game: pendingScore.game, name, points: pendingScore.points, date: Date.now() }
+    const next = [...scores, entry].sort((a, b) => b.points - a.points).slice(0, 50)
+    setScores(next)
+    try {
+      localStorage.setItem('radioggxd_scores', JSON.stringify(next))
+      localStorage.setItem('radioggxd_player', name)
+    } catch { /* armazenamento indisponivel */ }
+    setPendingScore(null)
+  }
+
   if (!open) return null
   return (
     <div className="games-overlay" role="dialog" aria-modal="true" aria-label="Sala de jogos">
@@ -1039,12 +1087,31 @@ export default function GamesRoom({ open, onClose }) {
           <button className="games-close" onClick={onClose} aria-label="Fechar sala de jogos"><X size={18} /></button>
         </div>
         <div className="games-layout">
+          <aside className="games-scores" aria-label="Recordes">
+            <h3>Recordes</h3>
+            {scores.length === 0 ? (
+              <p className="games-scores-empty">Sem recordes ainda. Venca um jogo ou faca pontos para registrar!</p>
+            ) : GAME_ORDER.map(game => {
+              const top = scores.filter(e => e.game === game).slice(0, 3)
+              if (!top.length) return null
+              return (
+                <div key={game} className="games-score-group">
+                  <h4>{GAME_NAMES[game]}</h4>
+                  {top.map((e, i) => (
+                    <p key={`${e.date}-${i}`} className="games-score-row">
+                      <span>{i + 1}. {e.name}</span><span>{e.points} pts</span>
+                    </p>
+                  ))}
+                </div>
+              )
+            })}
+          </aside>
           <div className="games-body">
-            {tab === 'velha' && <TicTacToe />}
-            {tab === 'dama' && <Checkers />}
-            {tab === 'xadrez' && <Chess />}
-            {tab === 'tetris' && <Tetris />}
-            {tab === 'snake' && <Snake />}
+            {tab === 'velha' && <TicTacToe onScore={reportScore} />}
+            {tab === 'dama' && <Checkers onScore={reportScore} />}
+            {tab === 'xadrez' && <Chess onScore={reportScore} />}
+            {tab === 'tetris' && <Tetris onScore={reportScore} />}
+            {tab === 'snake' && <Snake onScore={reportScore} />}
           </div>
           <aside className="games-list" aria-label="Lista de jogos">
             <h3>Jogos</h3>
@@ -1070,6 +1137,28 @@ export default function GamesRoom({ open, onClose }) {
             </button>
           </aside>
         </div>
+        {pendingScore && (
+          <div className="games-score-prompt" role="dialog" aria-label="Registrar recorde">
+            <div className="games-score-prompt-box">
+              <h3>Novo recorde!</h3>
+              <p>{GAME_NAMES[pendingScore.game]} — {pendingScore.points} pontos</p>
+              <p>Qual o seu nome para registrar?</p>
+              <input
+                className="games-score-input"
+                value={playerName}
+                onChange={e => setPlayerName(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') saveScore() }}
+                placeholder="Seu nome"
+                maxLength={20}
+                autoFocus
+              />
+              <div className="games-score-prompt-buttons">
+                <button className="games-btn" onClick={saveScore}>Salvar</button>
+                <button className="games-btn" onClick={() => setPendingScore(null)}>Agora nao</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
