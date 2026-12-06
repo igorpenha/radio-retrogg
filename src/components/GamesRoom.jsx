@@ -15,11 +15,30 @@ function velhaWinner(board) {
   return null
 }
 
+// Linha vencedora ([a, b, c]) ou null, para desenhar o risco.
+function velhaWinLine(board) {
+  for (const line of LINES) {
+    const [a, b, c] = line
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) return line
+  }
+  return null
+}
+
+// Posicao do risco sobre o tabuleiro (em % do tabuleiro, funciona em qualquer tamanho).
+function velhaStrikeStyle(line) {
+  const centers = ['16.67%', '50%', '83.33%']
+  const [a, b] = line
+  if (b - a === 1) return { top: centers[Math.floor(a / 3)], left: '3%', width: '94%', transform: 'translateY(-50%)' }
+  if (b - a === 3) return { left: centers[a % 3], top: '3%', height: '94%', width: '6px', transform: 'translateX(-50%)' }
+  return { left: '50%', top: '50%', width: '96%', transform: `translate(-50%, -50%) rotate(${a === 0 ? 45 : -45}deg)` }
+}
+
 function TicTacToe({ onScore }) {
   const [board, setBoard] = useState(Array(9).fill(null))
   const [xIsNext, setXIsNext] = useState(true)
   const [score, setScore] = useState({ X: 0, O: 0, E: 0 })
   const winner = velhaWinner(board)
+  const winLine = velhaWinLine(board)
   const draw = !winner && board.every(Boolean)
 
   useEffect(() => {
@@ -84,6 +103,13 @@ function TicTacToe({ onScore }) {
   return (
     <div>
       <div className="games-board-velha">
+        {winLine && (
+          <div
+            className="velha-strike"
+            style={{ ...velhaStrikeStyle(winLine), background: winner === 'X' ? '#00e436' : '#ff2e88' }}
+            aria-hidden="true"
+          />
+        )}
         {board.map((cell, i) => (
           <button key={i} className={`games-cell ${cell === 'X' ? 'mark-x' : cell === 'O' ? 'mark-o' : ''}`} onClick={() => play(i)} aria-label={`Casa ${i + 1}`}>
             {cell}

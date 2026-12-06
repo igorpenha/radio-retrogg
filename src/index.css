@@ -841,6 +841,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 }
 .games-mode.active { background: #00e5ff; color: #14082b; }
 .games-board-velha {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 84px);
   gap: 8px;
@@ -1173,3 +1174,14 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 }
 .cyber-track-info { position: relative; z-index: 1; }
 .cyber-cover-frame { z-index: 1; }
+
+/* Risco da vitoria no jogo da velha */
+.velha-strike {
+  position: absolute;
+  height: 6px;
+  box-shadow: 2px 2px 0 #000;
+  z-index: 2;
+  pointer-events: none;
+  animation: velha-strike-in 0.35s steps(6);
+}
+@keyframes velha-strike-in { from { scale: 0; } to { scale: 1; } }
