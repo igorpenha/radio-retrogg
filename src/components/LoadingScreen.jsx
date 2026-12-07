@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { LOGO_GGXD } from '../assets/logoGgxd.js'
+import { t } from '../i18n/translations.js'
 
 // Som retro 8-bit (WebAudio, sem arquivo): arpejo C-E-G-C-E.
 // O navegador pode silenciar o audio no primeiro acesso sem interacao;
@@ -56,7 +57,7 @@ export default function LoadingScreen({ onDone }) {
   }, [progress, onDone])
 
   return (
-    <div className={`loading-screen ${fading ? 'loading-fade' : ''}`} role="status" aria-label="Carregando Radio GGxD">
+    <div className={`loading-screen ${fading ? 'loading-fade' : ''}`} role="status" aria-label={`${t('loading')} Radio GGxD`}>
       <div className="loading-stars" aria-hidden="true">
         {Array.from({ length: 24 }, (_, i) => (
           <span key={i} className="loading-star" style={{ left: `${(i * 41) % 100}%`, top: `${(i * 29) % 100}%`, animationDelay: `${(i % 8) * 0.25}s` }} />
@@ -85,7 +86,7 @@ export default function LoadingScreen({ onDone }) {
         ))}
       </svg>
 
-      <p className="loading-text">CARREGANDO<span className="loading-dots">...</span></p>
+      <p className="loading-text">{t('loading')}<span className="loading-dots">...</span></p>
 
       <div className="loading-bar" aria-hidden="true">
         <div className="loading-bar-fill" style={{ width: `${progress}%` }} />

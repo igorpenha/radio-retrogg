@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Play, Pause, Volume2, VolumeX, Gamepad2 } from 'lucide-react'
+import { Play, Pause, Volume2, VolumeX, Gamepad2, Languages } from 'lucide-react'
 import { radioConfig } from './config/radioConfig.js'
 import LyricsPanel from './components/LyricsPanel.jsx'
 import { fixMojibake } from './utils/fixMojibake.js'
@@ -8,6 +8,7 @@ import LoadingScreen from './components/LoadingScreen.jsx'
 import ArtistSlideshow from './components/ArtistSlideshow.jsx'
 import { useArtistPhotos } from './hooks/useArtistPhotos.js'
 import GamesRoom from './components/GamesRoom.jsx'
+import { LANGUAGES, getInitialLanguage, setLanguage, t } from './i18n/translations.js'
 
 const { STREAM_URL, STATUS_JSON_URL, POLLING_INTERVAL, DEFAULT_COVER } = radioConfig
 const STATUS_FETCH_TIMEOUT = 8000
@@ -27,7 +28,7 @@ function parseTitle(raw, sourceArtist = '') {
 
 function getSourceTitle(source) {
   const artist = cleanMetadataText(source?.artist)
-  const isGeneric = value => /^(?:radio ggxd|ao vivo|live|radio ggxd\s*-\s*(?:ao vivo|live))$/i.test(value)
+  const isGeneric = value => /^(?:radio ggxd|ao vivo|live|en vivo|直播|radio ggxd\s*-\s*(?:ao vivo|live|en vivo|直播))$/i.test(value)
   const withArtist = value => {
     const title = cleanMetadataText(value)
     if (!title || isGeneric(title) || !artist || title.toLowerCase().startsWith(`${artist.toLowerCase()} -`)) return title
@@ -70,12 +71,20 @@ export default function App() {
   const [muted, setMuted] = useState(false)
   const [listeners, setListeners] = useState(0)
   const [bitrate, setBitrate] = useState('')
-  const [track, setTrack] = useState({ title: 'Ao Vivo', artist: 'Radio GGxD', album: '', hasMetadata: false })
+  const [track, setTrack] = useState({ title: t('liveFallback'), artist: 'Radio GGxD', album: '', hasMetadata: false })
   const [cover, setCover] = useState('')
   const [status, setStatus] = useState('offline')
   const [lyricsRefreshToken, setLyricsRefreshToken] = useState(0)
   const [gamesOpen, setGamesOpen] = useState(false)
   const [showLoading, setShowLoading] = useState(true)
+  const [lang, setLang] = useState(getInitialLanguage)
+  const [langOpen, setLangOpen] = useState(false)
+  const changeLang = next => {
+    setLanguage(next)
+    setLang(next)
+    setLangOpen(false)
+  }
+  const currentLang = LANGUAGES.find(l => l.id === lang) || LANGUAGES[0]
   const artistPhotos = useArtistPhotos(track.artist)
   const canvasRef = useRef(null)
   const starCanvasRef = useRef(null)
@@ -228,7 +237,7 @@ export default function App() {
         const { artist: parsedArtist, track: parsedTitle } = parseTitle(finalRawTitle)
         const canUseCatalogArtist = Boolean(finalRawTitle && !parsedArtist)
         const metadata = {
-          title: parsedTitle || 'Ao Vivo',
+          title: parsedTitle || t('liveFallback'),
           artist: parsedArtist || 'Radio GGxD',
           album: '',
           hasMetadata: Boolean(finalRawTitle),
@@ -483,17 +492,36 @@ export default function App() {
             RADIO GGXD
           </h1>
           <span className="cyber-live">
-            <span className="w-2 h-2 rounded-full bg-[#ffd500] box-shadow-[4px_4px_0_#000]" aria-hidden="true" /> AO VIVO
+            <span className="w-2 h-2 rounded-full bg-[#ffd500] box-shadow-[4px_4px_0_#000]" aria-hidden="true" /> {t('live')}
           </span>
         </div>
         <div className="radio-stats flex items-center gap-4 text-sm">
           <div className="cyber-stats flex items-center gap-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[#00e436] box-shadow-[4px_4px_0_#000]" aria-hidden="true" />
-            <span>{listeners.toLocaleString()} ouvintes</span>
+            <span>{listeners.toLocaleString()} {t('listeners')}</span>
           </div>
           {bitrate && <span className="cyber-stats">{bitrate}</span>}
-          <button onClick={() => setGamesOpen(true)} className="games-header-btn" aria-label="Abrir sala de jogos">
-            <Gamepad2 size={14} /> JOGOS
+          <div className="lang-selector">
+            <button type="button" onClick={() => setLangOpen(v => !v)} className="lang-btn" aria-label={t('changeLang')} aria-expanded={langOpen} aria-haspopup="listbox">
+              <Languages size={14} /> {currentLang.short}
+            </button>
+            {langOpen && (
+              <>
+                <button type="button" className="lang-backdrop" aria-label={t('changeLang')} onClick={() => setLangOpen(false)} />
+                <ul className="lang-menu" role="listbox">
+                  {LANGUAGES.map(l => (
+                    <li key={l.id}>
+                      <button type="button" role="option" aria-selected={l.id === lang} className={`lang-option${l.id === lang ? ' lang-option--active' : ''}`} onClick={() => changeLang(l.id)}>
+                        {l.label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+          <button onClick={() => setGamesOpen(true)} className="games-header-btn" aria-label={t('openGames')}>
+            <Gamepad2 size={14} /> {t('games')}
           </button>
         </div>
       </header>
@@ -504,7 +532,7 @@ export default function App() {
           <div className="cyber-cover-frame">
             <img
               src={cover || LOGO_GGXD}
-              alt={track.hasMetadata ? `Capa de ${track.title} por ${track.artist}` : 'Capa padrão da Radio GGxD'}
+              alt={track.hasMetadata ? t('coverAlt', { title: track.title, artist: track.artist }) : t('defaultCoverAlt')}
               className="cyber-cover"
             />
           </div>
@@ -514,7 +542,7 @@ export default function App() {
             </h2>
             <p className="cyber-track-artist">{track.artist}</p>
             <span className="cyber-track-album">
-              {track.album || 'Ao Vivo'}
+              {track.album || t('liveFallback')}
             </span>
           </div>
         </section>
@@ -523,7 +551,7 @@ export default function App() {
           <button
             onClick={() => setMuted(!muted)}
             className="cyber-btn-volume"
-            aria-label={muted ? 'Ativar som' : 'Silenciar'}
+            aria-label={muted ? t('unmute') : t('mute')}
           >
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
@@ -535,13 +563,13 @@ export default function App() {
             value={muted ? 0 : volume}
             onChange={e => { setVolume(+e.target.value); setMuted(false) }}
             className="cyber-volume-slider"
-            aria-label="Volume"
+            aria-label={t('volume')}
           />
           <button
             onClick={() => playing ? pause() : play()}
             disabled={loading}
             className={`cyber-btn-play ${playing ? 'playing' : ''}`}
-            aria-label={loading ? 'Carregando áudio' : playing ? 'Pausar rádio' : 'Tocar rádio'}
+            aria-label={loading ? t('loadingAudio') : playing ? t('pauseRadio') : t('playRadio')}
           >
             {loading ? <span className="text-xs">…</span> : playing ? <Pause size={24} /> : <Play size={24} />}
           </button>
@@ -559,7 +587,7 @@ export default function App() {
             rel="noopener noreferrer"
             className="flex-none whitespace-nowrap ml-4 text-[0.7rem] text-[#ffd500]/80 hover:text-[#ffd500] transition-colors underline underline-offset-4"
           >
-            Desenvolvido por igorppenha
+            {t('developedBy')}
           </a>
         </div>
       </footer>

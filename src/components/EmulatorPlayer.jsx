@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { emulatorGameUrl } from '../config/emulatorGames.js'
+import { t } from '../i18n/translations.js'
 
 const LOADER_URL = 'https://cdn.emulatorjs.org/stable/data/loader.js'
 
@@ -64,13 +65,13 @@ export default function EmulatorPlayer({ game, onClose }) {
     <div>
       <p className="games-status">{game.title} — {game.systemLabel}</p>
       <div id={`emulator-${game.id}`} ref={containerRef} className="emulator-player" />
-      {status === 'loading' && <p className="games-score">Carregando emulador...</p>}
-      {status === 'ready' && <p className="games-score">Emulador pronto — clique em Jogar dentro da tela para comecar.</p>}
-      {status === 'error' && <p className="games-score">Nao foi possivel carregar o emulador. Verifique a internet e se a ROM esta em public/roms/{game.system}/</p>}
+      {status === 'loading' && <p className="games-score">{t('emuLoading')}</p>}
+      {status === 'ready' && <p className="games-score">{t('emuReady')}</p>}
+      {status === 'error' && <p className="games-score">{t('emuError', { system: game.system })}</p>}
       <div className="tetris-buttons">
-        <button className="games-btn" onClick={onClose}>Voltar aos jogos</button>
+        <button className="games-btn" onClick={onClose}>{t('backToGames')}</button>
       </div>
-      <p className="games-score">Teclado: setas + Z/X/A/S · Joystick: conecte o controle e aperte qualquer botao</p>
+      <p className="games-score">{t('emuKeys')}</p>
     </div>
   )
 }

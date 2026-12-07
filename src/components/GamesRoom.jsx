@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { X, Gamepad2 } from 'lucide-react'
 import EmulatorPlayer from './EmulatorPlayer.jsx'
 import { EMULATOR_GAMES } from '../config/emulatorGames.js'
+import { t } from '../i18n/translations.js'
 
 // ---------------- Jogo da Velha ----------------
 const LINES = [
@@ -113,16 +114,16 @@ function TicTacToe({ onScore }) {
           />
         )}
         {board.map((cell, i) => (
-          <button key={i} className={`games-cell ${cell === 'X' ? 'mark-x' : cell === 'O' ? 'mark-o' : ''}`} onClick={() => play(i)} aria-label={`Casa ${i + 1}`}>
+          <button key={i} className={`games-cell ${cell === 'X' ? 'mark-x' : cell === 'O' ? 'mark-o' : ''}`} onClick={() => play(i)} aria-label={t('cell', { n: i + 1 })}>
             {cell}
           </button>
         ))}
       </div>
       <p className="games-status">
-        {winner ? `Vencedor: ${winner === 'X' ? 'Voce (X)' : 'Maquina (O)'}` : draw ? 'Empate!' : xIsNext ? 'Sua vez (X)' : 'Vez da maquina (O)'}
+        {winner ? (winner === 'X' ? t('youWin') : t('machineWins')) : draw ? t('draw') : xIsNext ? t('yourTurnX') : t('machineTurnO')}
       </p>
-      <p className="games-score">Placar — X: {score.X} · O: {score.O} · Empates: {score.E}</p>
-      <button className="games-btn" onClick={() => reset()}>Nova partida</button>
+      <p className="games-score">{t('scoreboard', { x: score.X, o: score.O, e: score.E })}</p>
+      <button className="games-btn" onClick={() => reset()}>{t('newGame')}</button>
     </div>
   )
 }
@@ -394,10 +395,10 @@ function Checkers({ onScore }) {
   return (
     <div>
       <p className="games-status">
-        {winner ? (winner === 1 ? 'Voce venceu!' : 'A maquina venceu!') : turn === 1 ? 'Sua vez (verde, embaixo)' : 'Vez da maquina (rosa, em cima)'}
-        {mustContinue ? ' — capture de novo com a mesma peca!' : ''}
+        {winner ? (winner === 1 ? t('youWin') : t('machineWins')) : turn === 1 ? t('checkersYourTurn') : t('checkersMachineTurn')}
+        {mustContinue ? t('chainCapture') : ''}
       </p>
-      <p className="games-score">Pecas — Jogador 1: {counts.p1} · Jogador 2: {counts.p2}</p>
+      <p className="games-score">{t('piecesCount', { p1: counts.p1, p2: counts.p2 })}</p>
       <div className="games-board-dama">
         {board.map((row, r) => row.map((piece, c) => {
           const dark = (r + c) % 2 === 1
@@ -408,7 +409,7 @@ function Checkers({ onScore }) {
               key={`${r}-${c}`}
               className={`games-square ${dark ? 'dark' : 'light'} ${isSelected ? 'selected' : ''} ${isTarget ? 'target' : ''}`}
               onClick={() => clickSquare(r, c)}
-              aria-label={`Casa ${r + 1}-${c + 1}`}
+              aria-label={t('cell', { n: `${r + 1}-${c + 1}` })}
             >
               {piece && (
                 <span className={`games-piece p${piece.player} ${piece.king ? 'king' : ''}`}>
@@ -419,7 +420,7 @@ function Checkers({ onScore }) {
           )
         }))}
       </div>
-      <button className="games-btn" onClick={reset}>Nova partida</button>
+      <button className="games-btn" onClick={reset}>{t('newGame')}</button>
     </div>
   )
 }
@@ -625,7 +626,7 @@ function Chess({ onScore }) {
   }, [board])
 
   useEffect(() => {
-    if (result === 'Xeque-mate! Voce venceu.') onScore?.('xadrez', 100)
+    if (result === t('chessMateYou')) onScore?.('xadrez', 100)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result])
 
@@ -635,7 +636,7 @@ function Chess({ onScore }) {
     if (!moves.length) {
       const k = chessFindKing(next, nextTurn)
       const check = k && chessAttacked(next, k.r, k.c, nextTurn === 'w' ? 'b' : 'w')
-      setResult(check ? (nextTurn === 'w' ? 'Xeque-mate! A maquina venceu.' : 'Xeque-mate! Voce venceu.') : 'Empate por afogamento!')
+      setResult(check ? (nextTurn === 'w' ? t('chessMateMachine') : t('chessMateYou')) : t('chessStalemate'))
       return
     }
     setTurn(nextTurn)
@@ -691,9 +692,9 @@ function Chess({ onScore }) {
   return (
     <div>
       <p className="games-status">
-        {result || (turn === 'w' ? 'Sua vez (brancas)' : 'Vez da maquina (pretas)')}{inCheck && !result ? ' — Xeque!' : ''}
+        {result || (turn === 'w' ? t('chessYourTurn') : t('chessMachineTurn'))}{inCheck && !result ? t('check') : ''}
       </p>
-      <p className="games-score">Capturadas — Voce: {captured.b} · Maquina: {captured.w}</p>
+      <p className="games-score">{t('captured', { you: captured.b, machine: captured.w })}</p>
       <div className="games-board-dama">
         {board.map((row, r) => row.map((piece, c) => {
           const dark = (r + c) % 2 === 1
@@ -705,7 +706,7 @@ function Chess({ onScore }) {
               key={`${r}-${c}`}
               className={`games-square ${dark ? 'dark' : 'light'} ${isSelected ? 'selected' : ''} ${isTarget ? 'target' : ''} ${isLast ? 'last' : ''}`}
               onClick={() => clickSquare(r, c)}
-              aria-label={`Casa ${r + 1}-${c + 1}`}
+              aria-label={t('cell', { n: `${r + 1}-${c + 1}` })}
             >
               {piece && (
                 <span className={`chess-piece ${piece.color}`}>
@@ -716,7 +717,7 @@ function Chess({ onScore }) {
           )
         }))}
       </div>
-      <button className="games-btn" onClick={reset}>Nova partida</button>
+      <button className="games-btn" onClick={reset}>{t('newGame')}</button>
     </div>
   )
 }
@@ -893,9 +894,9 @@ function Tetris({ onScore }) {
   return (
     <div>
       <p className="games-status">
-        {g?.gameOver ? 'Fim de jogo!' : running ? (paused ? 'Pausado' : `Nivel ${level} — ${g?.lines || 0} linhas`) : 'Aperte Jogar para comecar'}
+        {g?.gameOver ? t('gameOver') : running ? (paused ? t('paused') : t('tetrisLevel', { level, lines: g?.lines || 0 })) : t('pressPlay')}
       </p>
-      <p className="games-score">Pontos: {g?.score || 0} · Linhas: {g?.lines || 0} · Nivel: {level}</p>
+      <p className="games-score">{t('points')}: {g?.score || 0} · {t('lines')}: {g?.lines || 0} · {t('level')}: {level}</p>
       <div className="tetris-layout">
         <div className="tetris-board">
           {display.map((row, r) => row.map((cell, c) => (
@@ -903,26 +904,26 @@ function Tetris({ onScore }) {
           )))}
         </div>
         <div className="tetris-side">
-          <p className="tetris-label">Proxima</p>
+          <p className="tetris-label">{t('next')}</p>
           <div className="tetris-next">
             {(g?.next?.cells || []).map((row, r) => row.map((cell, c) => (
               <div key={`${r}-${c}`} className="tetris-cell" style={cell ? { background: g.next.color } : undefined} />
             )))}
           </div>
           <div className="tetris-buttons">
-            {!running && <button className="games-btn" onClick={newGame}>{g ? 'Jogar de novo' : 'Jogar'}</button>}
-            {running && <button className="games-btn" onClick={() => setPaused(v => !v)}>{paused ? 'Continuar' : 'Pausar'}</button>}
-            {running && <button className="games-btn" onClick={newGame}>Recomecar</button>}
+            {!running && <button className="games-btn" onClick={newGame}>{g ? t('playAgain') : t('play')}</button>}
+            {running && <button className="games-btn" onClick={() => setPaused(v => !v)}>{paused ? t('resume') : t('pause')}</button>}
+            {running && <button className="games-btn" onClick={newGame}>{t('restart')}</button>}
           </div>
         </div>
       </div>
       <div className="tetris-pad">
-        <button onClick={() => move(-1)} aria-label="Mover para a esquerda">◀</button>
-        <button onClick={rotate} aria-label="Girar peca">⟳</button>
-        <button onClick={() => move(1)} aria-label="Mover para a direita">▶</button>
-        <button onClick={softStep} aria-label="Acelerar queda">▼</button>
+        <button onClick={() => move(-1)} aria-label={t('moveLeft')}>◀</button>
+        <button onClick={rotate} aria-label={t('rotatePiece')}>⟳</button>
+        <button onClick={() => move(1)} aria-label={t('moveRight')}>▶</button>
+        <button onClick={softStep} aria-label={t('speedUp')}>▼</button>
       </div>
-      <p className="games-score">Setas: ◀ ▶ movem · ▲ gira · ▼ acelera a queda</p>
+      <p className="games-score">{t('tetrisKeys')}</p>
     </div>
   )
 }
@@ -1031,9 +1032,9 @@ function Snake({ onScore }) {
   return (
     <div>
       <p className="games-status">
-        {g?.gameOver ? 'Fim de jogo!' : running ? (paused ? 'Pausado' : 'Coma as comidas magenta!') : 'Aperte Jogar para comecar'}
+        {g?.gameOver ? t('gameOver') : running ? (paused ? t('paused') : t('eatFood')) : t('pressPlay')}
       </p>
-      <p className="games-score">Pontos: {g?.score || 0} · Recorde: {best}</p>
+      <p className="games-score">{t('points')}: {g?.score || 0} · {t('record')}: {best}</p>
       <div className="snake-layout">
         <div className="snake-board">
           {Array.from({ length: SNAKE_SIZE * SNAKE_SIZE }, (_, i) => {
@@ -1053,18 +1054,18 @@ function Snake({ onScore }) {
           })}
         </div>
         <div className="tetris-buttons">
-          {!running && <button className="games-btn" onClick={newGame}>{g ? 'Jogar de novo' : 'Jogar'}</button>}
-          {running && <button className="games-btn" onClick={() => setPaused(v => !v)}>{paused ? 'Continuar' : 'Pausar'}</button>}
-          {running && <button className="games-btn" onClick={newGame}>Recomecar</button>}
+          {!running && <button className="games-btn" onClick={newGame}>{g ? t('playAgain') : t('play')}</button>}
+          {running && <button className="games-btn" onClick={() => setPaused(v => !v)}>{paused ? t('resume') : t('pause')}</button>}
+          {running && <button className="games-btn" onClick={newGame}>{t('restart')}</button>}
         </div>
       </div>
       <div className="tetris-pad">
-        <button onClick={() => setDir(0, -1)} aria-label="Mover para cima">▲</button>
-        <button onClick={() => setDir(-1, 0)} aria-label="Mover para a esquerda">◀</button>
-        <button onClick={() => setDir(0, 1)} aria-label="Mover para baixo">▼</button>
-        <button onClick={() => setDir(1, 0)} aria-label="Mover para a direita">▶</button>
+        <button onClick={() => setDir(0, -1)} aria-label={t('moveUp')}>▲</button>
+        <button onClick={() => setDir(-1, 0)} aria-label={t('moveLeft')}>◀</button>
+        <button onClick={() => setDir(0, 1)} aria-label={t('moveDown')}>▼</button>
+        <button onClick={() => setDir(1, 0)} aria-label={t('moveRight')}>▶</button>
       </div>
-      <p className="games-score">Setas: ◀ ▲ ▼ ▶ movem a cobrinha</p>
+      <p className="games-score">{t('snakeKeys')}</p>
     </div>
   )
 }
@@ -1181,9 +1182,9 @@ function Pong({ onScore }) {
   return (
     <div>
       <p className="games-status">
-        {g?.winner ? (g.winner === 'X' ? 'Voce venceu!' : 'A maquina venceu!') : running ? (paused ? 'Pausado' : 'Primeiro a 5 pontos vence!') : 'Aperte Jogar para comecar'}
+        {g?.winner ? (g.winner === 'X' ? t('youWin') : t('machineWins')) : running ? (paused ? t('paused') : t('firstTo5')) : t('pressPlay')}
       </p>
-      <p className="games-score">Voce {g?.scoreP || 0} x {g?.scoreA || 0} Maquina</p>
+      <p className="games-score">{t('pongScore', { you: g?.scoreP || 0, machine: g?.scoreA || 0 })}</p>
       <div
         className="pong-field"
         ref={fieldRef}
@@ -1199,25 +1200,25 @@ function Pong({ onScore }) {
         )}
       </div>
       <div className="tetris-buttons">
-        {!running && <button className="games-btn" onClick={newGame}>{g ? 'Jogar de novo' : 'Jogar'}</button>}
-        {running && <button className="games-btn" onClick={() => setPaused(v => !v)}>{paused ? 'Continuar' : 'Pausar'}</button>}
-        {running && <button className="games-btn" onClick={newGame}>Recomecar</button>}
+        {!running && <button className="games-btn" onClick={newGame}>{g ? t('playAgain') : t('play')}</button>}
+        {running && <button className="games-btn" onClick={() => setPaused(v => !v)}>{paused ? t('resume') : t('pause')}</button>}
+        {running && <button className="games-btn" onClick={newGame}>{t('restart')}</button>}
       </div>
       <div className="tetris-pad">
         <button
           onPointerDown={() => { keysRef.current.up = true }}
           onPointerUp={() => { keysRef.current.up = false }}
           onPointerLeave={() => { keysRef.current.up = false }}
-          aria-label="Mover para cima"
+          aria-label={t('moveUp')}
         >▲</button>
         <button
           onPointerDown={() => { keysRef.current.down = true }}
           onPointerUp={() => { keysRef.current.down = false }}
           onPointerLeave={() => { keysRef.current.down = false }}
-          aria-label="Mover para baixo"
+          aria-label={t('moveDown')}
         >▼</button>
       </div>
-      <p className="games-score">Setas ▲ ▼ ou o mouse movem a sua raquete</p>
+      <p className="games-score">{t('pongKeys')}</p>
     </div>
   )
 }
@@ -1330,9 +1331,9 @@ function Minesweeper({ onScore }) {
   return (
     <div>
       <p className="games-status">
-        {status === 'won' ? 'Voce venceu! Campo limpo!' : status === 'lost' ? 'Boom! Voce acertou uma mina!' : status === 'idle' ? 'Clique numa casa para comecar' : 'Encontre as 10 minas sem explodir!'}
+        {status === 'won' ? t('minesWin') : status === 'lost' ? t('minesBoom') : status === 'idle' ? t('minesStart') : t('minesHint')}
       </p>
-      <p className="games-score">Minas: {MINES_COUNT - flagsUsed} · Tempo: {seconds}s</p>
+      <p className="games-score">{t('minesLeft')}: {MINES_COUNT - flagsUsed} · {t('time')}: {t('seconds', { n: seconds })}</p>
       <div className="mines-board">
         {cells.map((cell, i) => (
           <button
@@ -1340,7 +1341,7 @@ function Minesweeper({ onScore }) {
             className={`mines-cell${cell.revealed ? ' revealed' : ''}${cell.flagged ? ' flagged' : ''}${cell.revealed && cell.mine ? ' mine' : ''}`}
             onClick={() => clickCell(i)}
             onContextMenu={e => { e.preventDefault(); toggleFlag(i) }}
-            aria-label={`Casa ${i + 1}`}
+            aria-label={t('cell', { n: i + 1 })}
           >
             {cell.revealed
               ? cell.mine
@@ -1355,10 +1356,10 @@ function Minesweeper({ onScore }) {
         ))}
       </div>
       <div className="tetris-buttons">
-        <button className="games-btn" onClick={() => setFlagMode(v => !v)}>{flagMode ? 'Modo: bandeira ⚑' : 'Modo: revelar'}</button>
-        <button className="games-btn" onClick={reset}>Novo jogo</button>
+        <button className="games-btn" onClick={() => setFlagMode(v => !v)}>{flagMode ? t('modeFlag') : t('modeReveal')}</button>
+        <button className="games-btn" onClick={reset}>{t('newGame')}</button>
       </div>
-      <p className="games-score">Clique revela · Botao direito marca bandeira</p>
+      <p className="games-score">{t('minesKeys')}</p>
     </div>
   )
 }
@@ -1439,7 +1440,7 @@ function Domino({ onScore }) {
       turn: starter,
       passes: 0,
       winner: null,
-      message: starter === 'human' ? 'Voce comeca! Jogue uma peca.' : 'A maquina comeca!',
+      message: starter === 'human' ? t('youStart') : t('machineStarts'),
     }
     setSelected(null)
     setDrawOpen(false)
@@ -1455,7 +1456,7 @@ function Domino({ onScore }) {
     gg.boneyard = gg.boneyard.filter((_, i) => i !== idx)
     gg.humanHand = [...gg.humanHand, tile]
     const drawnPlayable = playableSides(gg, tile).length > 0
-    gg.message = drawnPlayable ? 'Voce pegou uma peca que serve! Jogue ela.' : 'Voce pegou uma peca do monte.'
+    gg.message = drawnPlayable ? t('youDrewPlayable') : t('youDrew')
     if (drawnPlayable || gg.boneyard.length === 0) setDrawOpen(false)
     refresh()
   }
@@ -1496,11 +1497,11 @@ function Domino({ onScore }) {
     g.passes = 0
     if (nextHand.length === 0) {
       g.winner = who
-      g.message = who === 'human' ? 'Voce venceu! Zerou as pecas!' : 'A maquina venceu! Zerou as pecas!'
+      g.message = who === 'human' ? t('youWinDomino') : t('machineWinDomino')
       if (who === 'human') onScore?.('domino', 100)
     } else {
       g.turn = who === 'human' ? 'machine' : 'human'
-      g.message = who === 'human' ? 'Vez da maquina...' : 'Sua vez!'
+      g.message = who === 'human' ? t('machineTurnDomino') : t('yourTurnDomino')
     }
     setSelected(null)
     refresh()
@@ -1516,18 +1517,18 @@ function Domino({ onScore }) {
       const mp = pips(g.machineHand)
       if (hp < mp) {
         g.winner = 'human'
-        g.message = `Jogo fechado! Voce venceu (${hp} x ${mp} pontos)!`
+        g.message = t('dominoBlockedYou', { you: hp, machine: mp })
         onScore?.('domino', 100)
       } else if (mp < hp) {
         g.winner = 'machine'
-        g.message = `Jogo fechado! A maquina venceu (${mp} x ${hp} pontos)!`
+        g.message = t('dominoBlockedMachine', { machine: mp, you: hp })
       } else {
         g.winner = 'draw'
-        g.message = 'Jogo fechado! Empate!'
+        g.message = t('dominoBlocked')
       }
     } else {
       g.turn = who === 'human' ? 'machine' : 'human'
-      g.message = who === 'human' ? 'Voce nao tem peca, passou a vez.' : 'A maquina nao tem peca, passou a vez.'
+      g.message = who === 'human' ? t('youPassed') : t('machinePassed')
     }
     refresh()
   }
@@ -1595,24 +1596,24 @@ function Domino({ onScore }) {
 
   return (
     <div className="domino-table-full">
-      <p className="games-status">{g?.message || 'Embaralhando...'}</p>
+      <p className="games-status">{g?.message || t('shuffling')}</p>
       <p className="games-score">
-        Voce: {g?.humanHand.length || 0} pecas · Maquina: {g?.machineHand.length || 0} pecas · Monte: {g?.boneyard.length || 0}
-        {g?.chain.length ? ` · Pontas: ${g.chain[0].left} | ${g.chain[g.chain.length - 1].right}` : ''}
+        {t('dominoScore', { you: g?.humanHand.length || 0, machine: g?.machineHand.length || 0, stock: g?.boneyard.length || 0 })}
+        {g?.chain.length ? ` · ${t('ends')}: ${g.chain[0].left} | ${g.chain[g.chain.length - 1].right}` : ''}
       </p>
-      <p className="domino-area-label">Maquina — pecas viradas para baixo</p>
+      <p className="domino-area-label">{t('machineTiles')}</p>
       <div className="domino-machine-hand" aria-label="Pecas da maquina">
         {(g?.machineHand || []).map((_, i) => (
           <span key={i} className="domino-back" />
         ))}
       </div>
       <div className="domino-chain">
-        {!g?.chain.length && <span className="domino-chain-empty">Mesa vazia, jogue a primeira peca</span>}
+        {!g?.chain.length && <span className="domino-chain-empty">{t('emptyTable')}</span>}
         {(g?.chain || []).map((t, i) => (
           <DominoTile key={i} left={t.left} right={t.right} staticTile horizontal={t.left !== t.right} />
         ))}
       </div>
-      <p className="domino-area-label">Suas pecas — so voce ve</p>
+      <p className="domino-area-label">{t('yourTiles')}</p>
       <div className="domino-hand">
         {(g?.humanHand || []).map((t, i) => {
           const sides = g ? playableSides(g, t) : []
@@ -1631,26 +1632,26 @@ function Domino({ onScore }) {
       </div>
       {selectedTile && (
         <div className="tetris-buttons">
-          <button className="games-btn" disabled={!selectedSides.includes('left')} onClick={() => place(selectedTile, 'left', 'human')}>◀ Esquerda</button>
-          <button className="games-btn" disabled={!selectedSides.includes('right')} onClick={() => place(selectedTile, 'right', 'human')}>Direita ▶</button>
-          <button className="games-btn" onClick={() => setSelected(null)}>Cancelar</button>
+          <button className="games-btn" disabled={!selectedSides.includes('left')} onClick={() => place(selectedTile, 'left', 'human')}>{t('left')}</button>
+          <button className="games-btn" disabled={!selectedSides.includes('right')} onClick={() => place(selectedTile, 'right', 'human')}>{t('right')}</button>
+          <button className="games-btn" onClick={() => setSelected(null)}>{t('cancel')}</button>
         </div>
       )}
       <div className="tetris-buttons">
-        <button className="games-btn" onClick={deal}>Embaralhar</button>
+        <button className="games-btn" onClick={deal}>{t('shuffle')}</button>
       </div>
-      <p className="games-score">Clique numa peca para jogar · 7 pecas para cada lado + 14 no monte</p>
+      <p className="games-score">{t('clickTile')}</p>
       {drawOpen && g && (
-        <div className="games-score-prompt" role="dialog" aria-label="Pegar peca do monte">
+        <div className="games-score-prompt" role="dialog" aria-label={t('drawFromStock')}>
           <div className="games-score-prompt-box">
-            <h3>Sem peca para jogar!</h3>
-            <p>Pegue uma peca do monte (virada para baixo):</p>
+            <h3>{t('noTile')}</h3>
+            <p>{t('drawTile')}</p>
             <div className="domino-boneyard">
               {g.boneyard.map((_, i) => (
-                <button key={i} className="domino-back domino-back-pick" onClick={() => drawTile(i)} aria-label={`Pegar peca ${i + 1}`} />
+                <button key={i} className="domino-back domino-back-pick" onClick={() => drawTile(i)} aria-label={t('drawTileN', { n: i + 1 })} />
               ))}
             </div>
-            <p>Restam {g.boneyard.length} pecas no monte</p>
+            <p>{t('stockLeft', { n: g.boneyard.length })}</p>
           </div>
         </div>
       )}
@@ -1659,7 +1660,6 @@ function Domino({ onScore }) {
 }
 
 // ---------------- Sala ----------------
-const GAME_NAMES = { velha: 'Velha', dama: 'Dama', xadrez: 'Xadrez', tetris: 'Tetris', snake: 'Cobrinha', pong: 'Pong', campo: 'Campo Minado', domino: 'Dominó' }
 const GAME_ORDER = ['velha', 'dama', 'xadrez', 'tetris', 'snake', 'pong', 'campo', 'domino']
 
 function loadScores() {
@@ -1684,13 +1684,15 @@ export default function GamesRoom({ open, onClose }) {
     try { return localStorage.getItem('radioggxd_player') || '' } catch { return '' }
   })
 
+  const gameNames = { velha: t('nameVelha'), dama: t('nameDama'), xadrez: t('nameXadrez'), tetris: t('nameTetris'), snake: t('nameSnake'), pong: t('namePong'), campo: t('nameCampo'), domino: t('nameDomino') }
+
   const reportScore = (game, points) => {
     setPendingScore(prev => prev || { game, points })
   }
 
   const saveScore = () => {
     if (!pendingScore) return
-    const name = playerName.trim() || 'Jogador'
+    const name = playerName.trim() || t('player')
     const entry = { game: pendingScore.game, name, points: pendingScore.points, date: Date.now() }
     const next = [...scores, entry].sort((a, b) => b.points - a.points).slice(0, 50)
     setScores(next)
@@ -1703,26 +1705,26 @@ export default function GamesRoom({ open, onClose }) {
 
   if (!open) return null
   return (
-    <div className="games-overlay" role="dialog" aria-modal="true" aria-label="Sala de jogos">
+    <div className="games-overlay" role="dialog" aria-modal="true" aria-label={t('roomTitle')}>
       <div className="games-modal">
         <div className="games-header">
-          <h2><Gamepad2 size={18} /> SALA DE JOGOS</h2>
-          <button className="games-close" onClick={onClose} aria-label="Fechar sala de jogos"><X size={18} /></button>
+          <h2><Gamepad2 size={18} /> {t('roomTitle')}</h2>
+          <button className="games-close" onClick={onClose} aria-label={t('closeGames')}><X size={18} /></button>
         </div>
         <div className="games-layout">
-          <aside className="games-scores" aria-label="Recordes">
-            <h3>Recordes</h3>
+          <aside className="games-scores" aria-label={t('scores')}>
+            <h3>{t('scores')}</h3>
             {scores.length === 0 ? (
-              <p className="games-scores-empty">Sem recordes ainda. Venca um jogo ou faca pontos para registrar!</p>
+              <p className="games-scores-empty">{t('noScores')}</p>
             ) : GAME_ORDER.map(game => {
               const top = scores.filter(e => e.game === game).slice(0, 3)
               if (!top.length) return null
               return (
                 <div key={game} className="games-score-group">
-                  <h4>{GAME_NAMES[game]}</h4>
+                  <h4>{gameNames[game]}</h4>
                   {top.map((e, i) => (
                     <p key={`${e.date}-${i}`} className="games-score-row">
-                      <span>{i + 1}. {e.name}</span><span>{e.points} pts</span>
+                      <span>{i + 1}. {e.name}</span><span>{e.points} {t('pts')}</span>
                     </p>
                   ))}
                 </div>
@@ -1745,70 +1747,70 @@ export default function GamesRoom({ open, onClose }) {
               </>
             )}
           </div>
-          <aside className="games-list" aria-label="Lista de jogos">
-            <h3>Jogos</h3>
+          <aside className="games-list" aria-label={t('gamesTitle')}>
+            <h3>{t('gamesTitle')}</h3>
             <button className={tab === 'velha' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('velha')}>
-              <span className="games-list-name">Jogo da Velha</span>
-              <span className="games-list-tag">Contra a maquina</span>
+              <span className="games-list-name">{t('nameVelha')}</span>
+              <span className="games-list-tag">{t('vsMachine')}</span>
             </button>
             <button className={tab === 'dama' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('dama')}>
-              <span className="games-list-name">Jogo da Dama</span>
-              <span className="games-list-tag">Contra a maquina</span>
+              <span className="games-list-name">{t('nameDama')}</span>
+              <span className="games-list-tag">{t('vsMachine')}</span>
             </button>
             <button className={tab === 'xadrez' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('xadrez')}>
-              <span className="games-list-name">Xadrez</span>
-              <span className="games-list-tag">Contra a maquina</span>
+              <span className="games-list-name">{t('nameXadrez')}</span>
+              <span className="games-list-tag">{t('vsMachine')}</span>
             </button>
             <button className={tab === 'tetris' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('tetris')}>
-              <span className="games-list-name">Tetris</span>
-              <span className="games-list-tag">Setas do teclado</span>
+              <span className="games-list-name">{t('nameTetris')}</span>
+              <span className="games-list-tag">{t('keyboardArrows')}</span>
             </button>
             <button className={tab === 'snake' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('snake')}>
-              <span className="games-list-name">Cobrinha</span>
-              <span className="games-list-tag">Setas do teclado</span>
+              <span className="games-list-name">{t('nameSnake')}</span>
+              <span className="games-list-tag">{t('keyboardArrows')}</span>
             </button>
             <button className={tab === 'pong' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('pong')}>
-              <span className="games-list-name">Pong</span>
-              <span className="games-list-tag">Contra a maquina</span>
+              <span className="games-list-name">{t('namePong')}</span>
+              <span className="games-list-tag">{t('vsMachine')}</span>
             </button>
             <button className={tab === 'campo' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('campo')}>
-              <span className="games-list-name">Campo Minado</span>
-              <span className="games-list-tag">9x9, 10 minas</span>
+              <span className="games-list-name">{t('nameCampo')}</span>
+              <span className="games-list-tag">{t('minesInfo')}</span>
             </button>
             <button className={tab === 'domino' ? 'games-list-item active' : 'games-list-item'} onClick={() => pickGame('domino')}>
-              <span className="games-list-name">Dominó</span>
-              <span className="games-list-tag">Contra a maquina · 7 pecas + monte</span>
+              <span className="games-list-name">{t('nameDomino')}</span>
+              <span className="games-list-tag">{t('dominoVs')}</span>
             </button>
           </aside>
-          <aside className="games-emulators" aria-label="Emuladores">
-            <h3>Emuladores</h3>
+          <aside className="games-emulators" aria-label={t('emulators')}>
+            <h3>{t('emulators')}</h3>
             {EMULATOR_GAMES.map(g => (
               <button key={g.id} className={emulatorGame?.id === g.id ? 'games-list-item active' : 'games-list-item'} onClick={() => setEmulatorGame(g)}>
                 <span className="games-list-name">{g.title}</span>
-                <span className="games-list-tag">{g.systemLabel} · Joystick / teclado</span>
+                <span className="games-list-tag">{g.systemLabel} · {t('joystickTag')}</span>
               </button>
             ))}
-            <p className="games-emulators-note">ROMs em public/roms/ no PC. Conecte o joystick e aperte qualquer botao para usar.</p>
+            <p className="games-emulators-note">{t('emuNote')}</p>
           </aside>
         </div>
         {pendingScore && (
-          <div className="games-score-prompt" role="dialog" aria-label="Registrar recorde">
+          <div className="games-score-prompt" role="dialog" aria-label={t('newRecord')}>
             <div className="games-score-prompt-box">
-              <h3>Novo recorde!</h3>
-              <p>{GAME_NAMES[pendingScore.game]} — {pendingScore.points} pontos</p>
-              <p>Qual o seu nome para registrar?</p>
+              <h3>{t('newRecord')}</h3>
+              <p>{gameNames[pendingScore.game]} — {pendingScore.points} {t('points')}</p>
+              <p>{t('askName')}</p>
               <input
                 className="games-score-input"
                 value={playerName}
                 onChange={e => setPlayerName(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') saveScore() }}
-                placeholder="Seu nome"
+                placeholder={t('yourName')}
                 maxLength={20}
                 autoFocus
               />
               <div className="games-score-prompt-buttons">
-                <button className="games-btn" onClick={saveScore}>Salvar</button>
-                <button className="games-btn" onClick={() => setPendingScore(null)}>Agora nao</button>
+                <button className="games-btn" onClick={saveScore}>{t('save')}</button>
+                <button className="games-btn" onClick={() => setPendingScore(null)}>{t('notNow')}</button>
               </div>
             </div>
           </div>

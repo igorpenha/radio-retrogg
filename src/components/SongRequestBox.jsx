@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { MessageCircle, Phone, X } from 'lucide-react'
 import { createSongRequestUrl } from '../utils/songRequestUrl.js'
+import { t } from '../i18n/translations.js'
 
 export default function SongRequestBox() {
   const [request, setRequest] = useState('')
@@ -42,7 +43,7 @@ export default function SongRequestBox() {
           <MessageCircle size={20} strokeWidth={2.2} />
           <Phone size={9} strokeWidth={3} className="absolute" />
         </span>
-        <span className="whitespace-nowrap">Pedir Música</span>
+        <span className="whitespace-nowrap">{t('requestMusic')}</span>
       </button>
 
       {isOpen && createPortal(
@@ -61,20 +62,20 @@ export default function SongRequestBox() {
           >
             <div className="mb-4 flex items-center justify-between gap-4">
               <h2 id="radio-song-request-title" className="text-base font-semibold text-white">
-                Pedido de música
+                {t('requestTitle')}
               </h2>
               <button
                 type="button"
                 className="rounded-none p-2 text-white/60 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
                 onClick={() => setIsOpen(false)}
-                aria-label="Fechar pedido de música"
+                aria-label={t('closeRequest')}
               >
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleSubmit} className="flex items-center gap-2">
               <label className="sr-only" htmlFor="radio-song-request">
-                Digite música e artista
+                {t('requestPlaceholder')}
               </label>
               <input
                 ref={inputRef}
@@ -83,20 +84,20 @@ export default function SongRequestBox() {
                 maxLength={180}
                 value={request}
                 onChange={event => setRequest(event.target.value)}
-                placeholder="Digite música e artista"
+                placeholder={t('requestPlaceholder')}
                 className="min-w-0 flex-1 rounded-none border-[3px] border-black bg-black/50 px-4 py-3 text-sm text-white placeholder:text-white/40 focus:border-[#ffd500] focus:outline-none focus:ring-2 focus:ring-[#ffd500]"
               />
               <button
                 type="submit"
-                aria-label="Enviar pedido pelo WhatsApp"
-                title="Enviar pedido pelo WhatsApp"
+                aria-label={t('sendRequest')}
+                title={t('sendRequest')}
                 className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-none border-[3px] border-black bg-[#00e436] px-4 text-sm font-bold text-black shadow-[4px_4px_0_#000] transition hover:bg-[#ffd500] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <span className="relative flex h-6 w-6 items-center justify-center" aria-hidden="true">
                   <MessageCircle size={23} strokeWidth={2.2} />
                   <Phone size={10} strokeWidth={3} className="absolute" />
                 </span>
-                <span className="whitespace-nowrap">PEDIR MÚSICA</span>
+                <span className="whitespace-nowrap">{t('requestMusicUpper')}</span>
               </button>
             </form>
           </section>
